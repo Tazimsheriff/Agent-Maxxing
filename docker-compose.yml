@@ -1,0 +1,15 @@
+services:
+  database-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: agentmaxxing-database-agent:latest
+    container_name: datamind_bi_agent
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_PATH=/app/data/ecommerce.db
+      - GOOGLE_GENERATIVE_AI_API_KEY=${GOOGLE_GENERATIVE_AI_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    restart: unless-stopped
