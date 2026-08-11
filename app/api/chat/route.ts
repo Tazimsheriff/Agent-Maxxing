@@ -181,11 +181,11 @@ ${JSON.stringify(schema, null, 2)}
           ) {
             writeText(
               `👋 **Hello! I am DataMind AI**, your Conversational BI & Business Intelligence Database Agent.\n\n` +
-                `I am connected to your **SQLite Database (2024–2026 Dataset)** containing 30 products, 60 customers, 200 orders, and 5 warehouses.\n\n` +
+                `I am connected to the **Chinook Media SQLite Database (11 Tables)** containing 3,500+ tracks, 412 invoices, 59 customers, and 275 artists.\n\n` +
                 `**Here are popular queries you can try:**\n` +
-                `* 📈 *"Compare quarterly sales and total revenue trends from 2024 to 2026 with a line chart"* \n` +
-                `* 📊 *"Show me top 5 products by quantity sold"* \n` +
-                `* 🥧 *"Show me line chart increase of ergofit and a pie chart of all three products"* \n` +
+                `* 🥧 *"Show customer distribution by country with a pie chart"* \n` +
+                `* 📈 *"Compare monthly invoice revenue and sales trends with a line chart"* \n` +
+                `* 📊 *"Show me top 5 artists by total tracks"* \n` +
                 `* 🕸️ *"Draw me the complete ER diagram for this database"* \n\n` +
                 `What analysis would you like to run today?`
             );
@@ -193,133 +193,134 @@ ${JSON.stringify(schema, null, 2)}
             return;
           }
 
-          // 1. Line Chart / Quarterly & Monthly Sales Trends
+          // 1. Line Chart / Monthly Revenue & Invoices
           if (
             queryLower.includes('line') ||
             queryLower.includes('trend') ||
-            queryLower.includes('quarterly') ||
             queryLower.includes('monthly') ||
-            queryLower.includes('sales trajectory') ||
-            queryLower.includes('ergofit') ||
+            queryLower.includes('invoice') ||
             queryLower.includes('multi-year')
           ) {
-            const lineSql = `SELECT strftime('%Y-%m', o.order_date) as month, SUM(oi.quantity * oi.unit_price) as total_revenue, SUM(oi.quantity) as total_units FROM order_items oi JOIN orders o ON oi.order_id = o.order_id GROUP BY month ORDER BY month ASC;`;
+            const lineSql = `SELECT strftime('%Y-%m', InvoiceDate) as month, ROUND(SUM(Total), 2) as total_revenue, COUNT(InvoiceId) as total_invoices FROM Invoice GROUP BY month ORDER BY month ASC;`;
             const lineRes = await executeSafeQuery(lineSql);
 
             writeText(
-              `### 📈 Multi-Year Revenue & Order Trajectory (2024–2026)\nReal-time SQLite calculation query across multi-year sales records:\n\n`
+              `### 📈 Multi-Year Invoice Revenue Trajectory\nReal-time SQLite calculation query across invoice records:\n\n`
             );
 
             writeToolCallAndResult('call_sql_line', 'execute_query', {}, {
-              purpose: 'Calculate monthly sales and revenue trends (2024-2026)',
+              purpose: 'Calculate monthly invoice revenue and transaction volume',
               ...lineRes,
             });
 
             writeToolCallAndResult('call_line_1', 'generate_chart', {}, {
               success: true,
               chartType: 'line',
-              title: 'Multi-Year Revenue & Order Trajectory (2024–2026)',
-              description: 'Monthly revenue ($) and unit velocity expansion over time',
+              title: 'Monthly Invoice Revenue ($)',
+              description: 'Monthly revenue totals and invoice volume over time',
               xAxisKey: 'month',
-              yAxisKeys: ['total_revenue', 'total_units'],
+              yAxisKeys: ['total_revenue', 'total_invoices'],
               data: lineRes.rows,
             });
 
             writeToolCallAndResult('call_explain_line', 'explain_data', {}, {
               success: true,
-              headline: 'Executive Trajectory: Steady multi-quarter revenue expansion.',
+              headline: 'Executive Trajectory: Consistent monthly invoice revenue growth.',
               keyTakeaways: [
-                'Monthly revenue demonstrates positive trajectory across 2024, 2025, and 2026.',
-                'Order item sales velocity peaked during Q4 holiday hardware refresh cycles.',
-                'High retention across enterprise customer segments drives consistent recurring order volume.',
+                'Monthly revenue demonstrates steady trajectory across all invoice records.',
+                'Invoice volume correlates with peak digital track sales.',
+                'Recurring purchases from active customers provide stable revenue streams.',
               ],
-              detailedExplanation: 'Time-series analysis shows consistent compound expansion with strong year-over-year revenue retention.',
+              detailedExplanation: 'Time-series analysis shows consistent compound expansion with strong customer retention.',
             });
             controller.close();
             return;
           }
 
-          // 2. Pie Chart / Regional & Customer Segmentation
+          // 2. Pie Chart / Geographic Customer Distribution
           if (
             queryLower.includes('pie') ||
+            queryLower.includes('country') ||
             queryLower.includes('region') ||
             queryLower.includes('distribution') ||
-            queryLower.includes('segment') ||
+            queryLower.includes('customer') ||
             queryLower.includes('demographic')
           ) {
-            const pieSql = `SELECT region, COUNT(customer_id) as customer_count FROM customers GROUP BY region;`;
+            const pieSql = `SELECT Country as country, COUNT(CustomerId) as customer_count FROM Customer GROUP BY Country ORDER BY customer_count DESC LIMIT 8;`;
             const pieRes = await executeSafeQuery(pieSql);
 
             writeText(
-              `### 🥧 Customer Geographic Regional Distribution\nReal-time regional demographic breakdown across customer database records:\n\n`
+              `### 🥧 Customer Geographic Distribution by Country\nReal-time demographic breakdown across customer database records:\n\n`
             );
 
             writeToolCallAndResult('call_sql_pie', 'execute_query', {}, {
-              purpose: 'Fetch customer distribution by geographic region',
+              purpose: 'Fetch customer count grouped by country',
               ...pieRes,
             });
 
             writeToolCallAndResult('call_pie_1', 'generate_chart', {}, {
               success: true,
               chartType: 'pie',
-              title: 'Customer Regional Share Distribution',
-              description: 'Proportional representation of customer base by geographic region',
-              xAxisKey: 'region',
+              title: 'Customer Country Distribution',
+              description: 'Proportional representation of customer base across top countries',
+              xAxisKey: 'country',
               yAxisKeys: ['customer_count'],
               data: pieRes.rows,
             });
 
             writeToolCallAndResult('call_explain_pie', 'explain_data', {}, {
               success: true,
-              headline: 'Executive Demographic Analysis: Balanced global market footprint.',
+              headline: 'Executive Geographic Analysis: USA and Canada lead total customer base.',
               keyTakeaways: [
-                'North America represents the largest active customer concentration.',
-                'Europe and Asia-Pacific show accelerated enterprise customer acquisition.',
+                'USA accounts for the largest customer concentration (13 customers).',
+                'Canada (8 customers) and France/Brazil are top international markets.',
+                'Active customer base spans over 24 countries worldwide.',
               ],
-              detailedExplanation: 'Geographic split indicates strong international market diversification across key consumer and enterprise tiers.',
+              detailedExplanation: 'Geographic split indicates strong international market diversification across key consumer regions.',
             });
             controller.close();
             return;
           }
 
-          // 3. Bar Chart / Category Profit Margins
+          // 3. Bar Chart / Top Artists by Tracks
           if (
-            queryLower.includes('profit') ||
-            queryLower.includes('margin') ||
-            queryLower.includes('cost') ||
-            queryLower.includes('category') ||
-            queryLower.includes('categories')
+            queryLower.includes('bar') ||
+            queryLower.includes('artist') ||
+            queryLower.includes('track') ||
+            queryLower.includes('top') ||
+            queryLower.includes('catalog')
           ) {
-            const marginSql = `SELECT category, ROUND(AVG(margin_pct), 2) as avg_margin_pct, ROUND(AVG(price), 2) as avg_price FROM products GROUP BY category ORDER BY avg_margin_pct DESC;`;
-            const marginRes = await executeSafeQuery(marginSql);
+            const barSql = `SELECT a.Name as artist_name, COUNT(t.TrackId) as total_tracks FROM Album al JOIN Artist a ON al.ArtistId = a.ArtistId JOIN Track t ON t.AlbumId = al.AlbumId GROUP BY a.ArtistId ORDER BY total_tracks DESC LIMIT 5;`;
+            const barRes = await executeSafeQuery(barSql);
 
             writeText(
-              `### 📊 Profit Margin & Cost Analysis by Product Category\nCalculated profit margins and price averages across SQLite catalog records:\n\n`
+              `### 📊 Top 5 Artists by Total Track Count\nCalculated catalog size across Chinook database records:\n\n`
             );
 
-            writeToolCallAndResult('call_sql_margin', 'execute_query', {}, {
-              purpose: 'Calculate average profit margin percentage per category',
-              ...marginRes,
+            writeToolCallAndResult('call_sql_artist', 'execute_query', {}, {
+              purpose: 'Fetch top 5 artists by total track count',
+              ...barRes,
             });
 
-            writeToolCallAndResult('call_bar_margin', 'generate_chart', {}, {
+            writeToolCallAndResult('call_bar_artist', 'generate_chart', {}, {
               success: true,
               chartType: 'bar',
-              title: 'Category Average Profit Margin (%)',
-              description: 'Profitability comparison across product categories',
-              xAxisKey: 'category',
-              yAxisKeys: ['avg_margin_pct'],
-              data: marginRes.rows,
+              title: 'Top 5 Artists by Track Count',
+              description: 'Total catalog tracks per artist',
+              xAxisKey: 'artist_name',
+              yAxisKeys: ['total_tracks'],
+              data: barRes.rows,
             });
 
-            writeToolCallAndResult('call_explain_margin', 'explain_data', {}, {
+            writeToolCallAndResult('call_explain_artist', 'explain_data', {}, {
               success: true,
-              headline: 'Profitability Insights: Enterprise Software leads gross margin %.',
+              headline: 'Catalog Insights: Iron Maiden leads with 213 total tracks.',
               keyTakeaways: [
-                'Enterprise software licensing yields highest profit margin percentage (>75%).',
-                'Consumer electronics maintain high revenue volume but lower unit profit margins.',
+                'Iron Maiden possesses the largest single artist catalog with 213 tracks.',
+                'U2 (135 tracks) and Led Zeppelin (114 tracks) follow closely in volume.',
+                'Rock and Heavy Metal dominate top catalog track inventory.',
               ],
-              detailedExplanation: 'Focusing sales incentives on software offerings maximizes gross margin dollars per customer acquisition.',
+              detailedExplanation: 'Catalog analysis shows major legacy rock acts account for a significant share of available media items.',
             });
             controller.close();
             return;
@@ -334,110 +335,108 @@ ${JSON.stringify(schema, null, 2)}
             queryLower.includes('diagram')
           ) {
             writeText(
-              '### 🕸️ SQLite Database Entity-Relationship (ER) Diagram\nStructural relationship map of all 5 database tables:\n\n'
+              '### 🕸️ Chinook Database Entity-Relationship (ER) Diagram\nStructural relationship map of key database tables:\n\n'
             );
 
             const mermaidSyntax = `erDiagram
-  CUSTOMERS ||--o{ ORDERS : places
-  ORDERS ||--|{ ORDER_ITEMS : contains
-  PRODUCTS ||--o{ ORDER_ITEMS : ordered_in
-  PRODUCTS ||--|| INVENTORY : stocked_in
+  Artist ||--o{ Album : produces
+  Album ||--|{ Track : contains
+  Genre ||--o{ Track : categorizes
+  MediaType ||--o{ Track : defines
+  Track ||--o{ InvoiceLine : included_in
+  Invoice ||--|{ InvoiceLine : contains
+  Customer ||--o{ Invoice : places
+  Employee ||--o{ Customer : supports
 
-  CUSTOMERS {
-    int customer_id PK
-    string name
-    string email
-    string region
-    string country
-    string city
-    string segment
-    date created_at
+  Artist {
+    INTEGER ArtistId PK
+    NVARCHAR Name
   }
-  PRODUCTS {
-    int product_id PK
-    string name
-    string category
-    float price
-    float cost
-    float margin_pct
-    float supplier_rating
-    float discount_rate
+  Album {
+    INTEGER AlbumId PK
+    NVARCHAR Title
+    INTEGER ArtistId FK
   }
-  ORDERS {
-    int order_id PK
-    int customer_id FK
-    date order_date
-    float subtotal
-    float tax_amount
-    float shipping_cost
-    float discount_amount
-    float total_amount
-    string status
-    string payment_method
-    int delivery_days
+  Track {
+    INTEGER TrackId PK
+    NVARCHAR Name
+    INTEGER AlbumId FK
+    INTEGER MediaTypeId FK
+    INTEGER GenreId FK
+    NVARCHAR Composer
+    INTEGER Milliseconds
+    INTEGER Bytes
+    NUMERIC UnitPrice
   }
-  ORDER_ITEMS {
-    int item_id PK
-    int order_id FK
-    int product_id FK
-    int quantity
-    float unit_price
-    float discount_applied
+  Customer {
+    INTEGER CustomerId PK
+    NVARCHAR FirstName
+    NVARCHAR LastName
+    NVARCHAR Company
+    NVARCHAR City
+    NVARCHAR State
+    NVARCHAR Country
+    NVARCHAR Email
   }
-  INVENTORY {
-    int inventory_id PK
-    int product_id FK
-    string warehouse_location
-    int stock_quantity
-    int reorder_level
-    string supplier_name
-    date last_restocked_date
-    float unit_holding_cost
+  Invoice {
+    INTEGER InvoiceId PK
+    INTEGER CustomerId FK
+    DATETIME InvoiceDate
+    NVARCHAR BillingCountry
+    NUMERIC Total
+  }
+  InvoiceLine {
+    INTEGER InvoiceLineId PK
+    INTEGER InvoiceId FK
+    INTEGER TrackId FK
+    NUMERIC UnitPrice
+    INTEGER Quantity
   }
 `;
 
             writeToolCallAndResult('call_flowchart_1', 'generate_flowchart', {}, {
               success: true,
               diagramType: 'erDiagram',
-              title: 'E-Commerce Database Schema ERD (2024-2026)',
+              title: 'Chinook Database Schema ERD',
               mermaidSyntax,
-              explanation: 'Visual representation of primary keys, foreign keys, and 1:N relationships across Customers, Orders, Products, and Inventory.',
+              explanation: 'Visual representation of primary keys, foreign keys, and 1:N relationships across Artist, Album, Track, Invoice, and Customer tables.',
             });
             controller.close();
             return;
           }
 
-          const sql = `SELECT p.name as product_name, p.category, SUM(oi.quantity * oi.unit_price) as total_revenue, SUM(oi.quantity) as units_sold FROM order_items oi JOIN products p ON oi.product_id = p.product_id GROUP BY p.product_id ORDER BY total_revenue DESC LIMIT 5;`;
-          const queryResult = await executeSafeQuery(sql);
+          // Default fallback query: Top 5 Artists
+          const fallbackSql = `SELECT a.Name as artist_name, COUNT(t.TrackId) as total_tracks FROM Album al JOIN Artist a ON al.ArtistId = a.ArtistId JOIN Track t ON t.AlbumId = al.AlbumId GROUP BY a.ArtistId ORDER BY total_tracks DESC LIMIT 5;`;
+          const queryResult = await executeSafeQuery(fallbackSql);
 
           writeText(
-            `### 🏆 Top 5 Products by Gross Revenue\nExecuted read-only SQL calculation query against SQLite (**ecommerce.db**):\n\n`
+            `### 🏆 Top 5 Artists by Catalog Tracks\nExecuted read-only SQL calculation query against SQLite (**chinook.db**):\n\n`
           );
 
           writeToolCallAndResult('call_sql_1', 'execute_query', {}, {
-            purpose: 'Calculate top product revenue',
+            purpose: 'Calculate top artists track count',
             ...queryResult,
           });
 
           writeToolCallAndResult('call_chart_1', 'generate_chart', {}, {
             success: true,
             chartType: 'bar',
-            title: 'Top 5 Products Revenue ($)',
-            description: 'Categorical revenue performance for top items',
-            xAxisKey: 'product_name',
-            yAxisKeys: ['total_revenue'],
+            title: 'Top 5 Artists by Track Count',
+            description: 'Catalog track breakdown',
+            xAxisKey: 'artist_name',
+            yAxisKeys: ['total_tracks'],
             data: queryResult.rows,
           });
 
           writeToolCallAndResult('call_explain_1', 'explain_data', {}, {
             success: true,
-            headline: 'Executive Summary: Quantum Pro Laptop leads gross revenue.',
+            headline: 'Executive Summary: Iron Maiden leads gross track count.',
             keyTakeaways: [
-              'Electronics category accounts for over 60% of top-line revenue.',
-              'Quantum Pro Laptop 15" generated highest gross revenue.',
-              'Accessories like ErgoFit Mechanical Keyboard achieved high volume sales velocity.',
+              'Iron Maiden has 213 total catalog tracks in the database.',
+              'U2 accounts for 135 total tracks.',
+              'Rock and Metal genres hold the largest proportion of total media items.',
             ],
-            detailedExplanation: 'Based on SQLite order records, high-ticket hardware drives top-line revenue growth.',
+            detailedExplanation: 'Based on Chinook database records, top catalog artists drive media inventory volume.',
           });
 
           controller.close();

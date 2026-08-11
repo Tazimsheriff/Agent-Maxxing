@@ -17,21 +17,45 @@ if (fs.existsSync('.env.local')) {
   }
 }
 
-// Database file path
-const rawDbPath = process.env.DATABASE_PATH || path.join('data', 'chinook.db');
-const DB_PATH = path.isAbsolute(rawDbPath) ? rawDbPath : path.resolve(process.cwd(), rawDbPath);
+// Database file path resolution for local and Vercel serverless deployment
+function resolveDbPath(): string {
+  if (process.env.DATABASE_PATH) {
+    return path.isAbsolute(process.env.DATABASE_PATH)
+      ? process.env.DATABASE_PATH
+      : path.resolve(process.cwd(), process.env.DATABASE_PATH);
+  }
 
-// Ensure data directory exists
-const dataDir = path.dirname(DB_PATH);
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true });
+  const candidatePaths = [
+    path.resolve(process.cwd(), 'data', 'chinook.db'),
+    path.join(process.cwd(), 'chinook.db'),
+    path.join('/tmp', 'chinook.db'),
+  ];
+
+  for (const candidate of candidatePaths) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  // Default fallback
+  const defaultPath = path.resolve(process.cwd(), 'data', 'chinook.db');
+  const dataDir = path.dirname(defaultPath);
+  if (!fs.existsSync(dataDir)) {
+    try {
+      fs.mkdirSync(dataDir, { recursive: true });
+    } catch {
+      // Ignore directory creation errors in read-only serverless environment
+    }
+  }
+  return defaultPath;
 }
 
 let clientInstance: Client | null = null;
 
 export function getDb(): Client {
   if (!clientInstance) {
-    const formattedPath = DB_PATH.replace(/\\/g, '/');
+    const targetDbPath = resolveDbPath();
+    const formattedPath = targetDbPath.replace(/\\/g, '/');
     const fileUrl = formattedPath.startsWith('/') ? `file:${formattedPath}` : `file:${formattedPath}`;
 
     clientInstance = createClient({
