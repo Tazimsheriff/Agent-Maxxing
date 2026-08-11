@@ -32,6 +32,12 @@ import { BookOpen } from 'lucide-react';
 
 const SAMPLE_PROMPTS = [
   {
+    icon: Calendar,
+    title: 'Annual Sales Trajectory (2021–2025)',
+    prompt: 'Show total invoice sales revenue grouped by year from 2021 to 2025 with a line chart',
+    category: '2021-2025 Timeline',
+  },
+  {
     icon: TrendingUp,
     title: 'Top Music Artists by Tracks',
     prompt: 'Show top 5 artists by total tracks with a bar chart',
@@ -39,7 +45,7 @@ const SAMPLE_PROMPTS = [
   },
   {
     icon: DollarSign,
-    title: 'Genre Sales Revenue ($ USD)',
+    title: 'Genre Revenue Breakdown ($ USD)',
     prompt: 'Compare total sales revenue across music genres with a bar chart',
     category: 'Revenue Breakdown',
   },
@@ -47,7 +53,7 @@ const SAMPLE_PROMPTS = [
     icon: PieIcon,
     title: 'Customer Country Distribution',
     prompt: 'Show customer distribution by country with a pie chart',
-    category: 'Demographic Splits',
+    category: 'Demographics (24 Countries)',
   },
   {
     icon: Globe,
@@ -56,16 +62,10 @@ const SAMPLE_PROMPTS = [
     category: 'Regional Sales',
   },
   {
-    icon: Calendar,
-    title: 'Annual Invoice Sales Trajectory',
-    prompt: 'Show total invoice sales revenue grouped by year with a line chart',
-    category: 'Time-Series Trend',
-  },
-  {
     icon: UserCheck,
     title: 'Top Sales Rep Performance',
     prompt: 'Which sales support employee generated the highest total customer invoice revenue?',
-    category: 'Staff Performance',
+    category: 'Staff Operations',
   },
   {
     icon: Clock,
@@ -75,9 +75,9 @@ const SAMPLE_PROMPTS = [
   },
   {
     icon: Layers,
-    title: 'Audio Format Distribution',
+    title: 'Audio Format Breakdown',
     prompt: 'Show the track count distribution across media audio formats with a pie chart',
-    category: 'Format Breakdown',
+    category: 'Media Formats',
   },
   {
     icon: Disc,
@@ -89,7 +89,7 @@ const SAMPLE_PROMPTS = [
     icon: GitBranch,
     title: 'Chinook ER Diagram',
     prompt: 'Draw me the complete ER diagram for this Chinook database showing all relationships, foreign keys, and tables',
-    category: 'Schema Exploration',
+    category: 'Schema Architecture',
   },
 ];
 
@@ -124,6 +124,22 @@ export default function Home() {
               <h2 className="font-bold text-base tracking-tight text-slate-900">DataMind AI</h2>
               <p className="text-[11px] text-slate-500 font-medium">Conversational BI & SQL Agent</p>
             </div>
+          </div>
+
+          {/* Dataset Timeline & Scope Info Card */}
+          <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-amber-900 flex items-center space-x-1.5">
+                <Calendar className="w-3.5 h-3.5 text-amber-600" />
+                <span>Dataset Timeline</span>
+              </span>
+              <span className="text-[10px] bg-amber-200/60 text-amber-900 px-1.5 py-0.5 rounded font-mono font-bold">
+                2021 – 2025
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-600 leading-snug">
+              412 Invoices ($2,328.98 USD), 3,503 Tracks across 11 Tables
+            </p>
           </div>
 
           {/* Schema Explorer & Guide CTAs */}

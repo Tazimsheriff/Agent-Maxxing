@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Message } from 'ai';
-import { Bot, User, Sparkles, Database, TrendingUp, Lightbulb } from 'lucide-react';
+import { Bot, User, Sparkles, Database, TrendingUp, Lightbulb, Calendar } from 'lucide-react';
 import { ChartRenderer } from '@/components/visualizations/chart-renderer';
 import { MermaidRenderer } from '@/components/visualizations/mermaid-renderer';
 import { SqlAccordion } from '@/components/ui/sql-accordion';
@@ -32,25 +32,25 @@ export const ChatMessages: React.FC<ChatMessagesProps> = ({ messages, isLoading 
 
           {/* Quick Start Feature Badges */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 w-full pt-4">
+            <div className="glass-card p-3 rounded-xl border border-amber-200 text-left space-y-1 bg-amber-50/60 shadow-sm">
+              <Calendar className="w-4 h-4 text-amber-600" />
+              <p className="font-semibold text-xs text-slate-900">2021 – 2025 Timeline</p>
+              <p className="text-[11px] text-slate-500">412 Invoices ($2.3K USD)</p>
+            </div>
             <div className="glass-card p-3 rounded-xl border border-slate-200 text-left space-y-1 bg-white shadow-sm">
               <Database className="w-4 h-4 text-blue-600" />
               <p className="font-semibold text-xs text-slate-900">Schema Discovery</p>
-              <p className="text-[11px] text-slate-500">11 Tables & column relations</p>
+              <p className="text-[11px] text-slate-500">11 Tables & relations</p>
             </div>
             <div className="glass-card p-3 rounded-xl border border-slate-200 text-left space-y-1 bg-white shadow-sm">
               <TrendingUp className="w-4 h-4 text-emerald-600" />
               <p className="font-semibold text-xs text-slate-900">Dynamic Charts</p>
-              <p className="text-[11px] text-slate-500">Bar, Line, Pie & Scatter plots</p>
+              <p className="text-[11px] text-slate-500">Bar, Line, Pie & Scatter</p>
             </div>
             <div className="glass-card p-3 rounded-xl border border-slate-200 text-left space-y-1 bg-white shadow-sm">
               <Sparkles className="w-4 h-4 text-indigo-600" />
               <p className="font-semibold text-xs text-slate-900">Mermaid ERDs</p>
-              <p className="text-[11px] text-slate-500">Visual database ER diagrams</p>
-            </div>
-            <div className="glass-card p-3 rounded-xl border border-slate-200 text-left space-y-1 bg-white shadow-sm">
-              <Lightbulb className="w-4 h-4 text-amber-600" />
-              <p className="font-semibold text-xs text-slate-900">SQL Transparency</p>
-              <p className="text-[11px] text-slate-500">Safe read-only query inspection</p>
+              <p className="text-[11px] text-slate-500">Entity relationship diagrams</p>
             </div>
           </div>
         </div>

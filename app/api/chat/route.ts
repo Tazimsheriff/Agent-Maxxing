@@ -25,6 +25,15 @@ export async function POST(req: Request) {
 
   const buildSystemPrompt = (schema: any) => `You are DataMind, an Operations & Business Intelligence Agent built on the Deterministic Multi-Tool Agent Orchestrator pattern.
 
+### CHINOOK DATABASE TIMELINE & DATASET SCOPE
+
+- **Invoice Sales Timeline**: Sales transactions strictly span **January 1, 2021 to December 22, 2025** (5 full calendar years: 2021, 2022, 2023, 2024, 2025). Total revenue across 412 invoices is $2,328.98 USD.
+- **Employee Staff Timeline**: Employee hire dates span **August 2002 to March 2004**.
+- **Media Catalog**: 3,503 tracks across 347 albums, 275 artists, 25 genres (Rock, Latin, Metal, Punk, Jazz, Blues, Classical, etc.), and 5 media audio/video formats.
+- **Customer Demographics**: 59 customer accounts spread across 24 countries (USA: 13, Canada: 8, France: 5, Brazil: 5, Germany: 4, UK: 3, etc.).
+- **Currency & Unit Pricing**: All monetary metrics are in **USD ($)**. Tracks are priced at $0.99 or $1.99.
+- **Query Handling**: When filtering by date, use SQLite strftime('%Y', InvoiceDate) or InvoiceDate BETWEEN '2021-01-01' AND '2025-12-31'. If a user asks for invoice data outside 2021–2025, inform them that invoice data in Chinook spans 2021–2025.
+
 ### CORE ARCHITECTURE & SYSTEM RULES
 
 1. STRICT ZERO-HALLUCINATION & VERBATIM DATA MANDATE:
@@ -181,12 +190,15 @@ ${JSON.stringify(schema, null, 2)}
           ) {
             writeText(
               `👋 **Hello! I am DataMind AI**, your Conversational BI & Business Intelligence Database Agent.\n\n` +
-                `I am connected to the **Chinook Media SQLite Database (11 Tables)** containing 3,500+ tracks, 412 invoices, 59 customers, and 275 artists.\n\n` +
-                `**Here are popular queries you can try:**\n` +
-                `* 🥧 *"Show customer distribution by country with a pie chart"* \n` +
-                `* 📈 *"Compare monthly invoice revenue and sales trends with a line chart"* \n` +
-                `* 📊 *"Show me top 5 artists by total tracks"* \n` +
-                `* 🕸️ *"Draw me the complete ER diagram for this database"* \n\n` +
+                `I am connected to the **Chinook Media SQLite Database (11 Tables)** containing 3,503 tracks, 412 invoices, 59 customers across 24 countries, and 275 artists.\n\n` +
+                `📅 **Dataset Sales Timeline**: Invoice transactions run strictly from **Jan 1, 2021 to Dec 22, 2025** (5 full calendar years).\n\n` +
+                `**Popular questions you can ask:**\n` +
+                `* 📈 **Timeline Revenue**: *"Show total invoice sales revenue grouped by year from 2021 to 2025 with a line chart"* \n` +
+                `* 🎸 **Catalog Analytics**: *"Show top 5 artists by total tracks with a bar chart"* \n` +
+                `* 💰 **Genre Breakdown**: *"Compare total sales revenue across music genres in USD"* \n` +
+                `* 🥧 **Demographics**: *"Show customer distribution by country with a pie chart"* \n` +
+                `* 👔 **Sales Reps**: *"Which sales support employee generated the highest customer revenue?"* \n` +
+                `* 🕸️ **Schema ERD**: *"Draw me the complete ER diagram for this database"* \n\n` +
                 `What analysis would you like to run today?`
             );
             controller.close();

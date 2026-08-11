@@ -71,6 +71,15 @@ export const SchemaDrawer: React.FC<SchemaDrawerProps> = ({ isOpen, onClose }) =
           </div>
         </div>
 
+        {/* Dataset Timeline & Scope Banner */}
+        <div className="px-4 py-2 bg-amber-50/80 border-b border-amber-200 flex items-center justify-between text-xs text-amber-900 font-medium">
+          <span className="flex items-center space-x-1.5">
+            <span>📅 Sales Timeline:</span>
+            <strong className="font-bold">Jan 1, 2021 – Dec 22, 2025</strong>
+          </span>
+          <span className="text-[11px] text-amber-800 font-bold">11 Tables • 15,000+ Records</span>
+        </div>
+
         {/* Content */}
         <div className="flex-1 overflow-hidden flex">
           {/* Table List Sidebar */}

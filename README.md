@@ -69,10 +69,10 @@ GEMINI_MODEL=gemini-2.5-flash
 DATABASE_PATH=./data/ecommerce.db
 ```
 
-### 3. Seed Sample E-Commerce Database
-Populate SQLite with realistic sample tables (`customers`, `products`, `orders`, `order_items`, `inventory`):
+### 3. Seed & Setup Chinook Database
+Download or set up the official Chinook SQLite sample database (`11 tables`, `15,000+ records`):
 ```bash
-npm run db:seed
+npm run db:setup
 ```
 
 ### 4. Run Development Server
@@ -80,6 +80,45 @@ npm run db:seed
 npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## 🎵 Chinook Database Overview & Timeline
+
+DataMind queries the industry-standard **Chinook Media SQLite Database**.
+
+### 📅 Dataset Timeline & Record Scope
+* **💰 Invoice Sales Timeline:** Transactions strictly span **January 1, 2021 to December 22, 2025** (5 full calendar years). Total revenue across **412 invoices** is **$2,328.98 USD**.
+* **👔 Staff Hires:** Store employees were hired between **August 2002 and March 2004**.
+* **🎧 Music Catalog:** 3,503 music tracks across 347 albums, 275 artists, 25 genres (Rock, Latin, Metal, Jazz, Blues, Classical, Pop, etc.), and 5 media audio/video formats.
+* **🌍 Demographics:** 59 store customer accounts across 24 countries (USA: 13, Canada: 8, France: 5, Brazil: 5, Germany: 4, UK: 3, etc.).
+* **💲 Currency:** All monetary amounts are in **USD ($)**, with individual track prices at **$0.99** or **$1.99**.
+
+---
+
+## 🧪 Valid Question Categories & Timeline Sample Queries
+
+### 1. 📅 Timeline & Financial Revenue Trends (2021–2025)
+* *"Show total invoice sales revenue grouped by year from 2021 to 2025 with a line chart"*
+* *"Compare monthly sales revenue and invoice transaction volume over time with a line chart"*
+
+### 2. 🎸 Music Catalog & Genre Analytics
+* *"Show top 5 artists by total tracks with a bar chart"*
+* *"Compare total sales revenue across music genres in USD with a bar chart"*
+* *"What are the top 5 longest music tracks by duration in minutes?"*
+* *"Show the track count distribution across media audio formats with a pie chart"*
+
+### 3. 🌍 Customer Demographics & Top Billing Regions
+* *"Show customer distribution by country with a pie chart"*
+* *"Which top 5 cities generated the highest invoice sales revenue in USD?"*
+* *"Show the top 5 highest spending customers by total invoice amount with a bar chart"*
+
+### 4. 👔 Sales Support Representative Performance
+* *"Which sales support employee generated the highest total customer invoice revenue?"*
+* *"Compare total customer revenue managed by Jane Peacock, Margaret Park, and Steve Johnson"*
+
+### 5. 🕸️ Database Schema & ER Diagrams
+* *"Draw me the complete ER diagram for this Chinook database showing all relationships, foreign keys, and tables"*
 
 ---
 
