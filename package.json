@@ -1,5 +1,5 @@
 {
-  "name": "database-agent-app",
+  "name": "carnivore-agent-app",
   "version": "0.1.0",
   "private": true,
   "scripts": {

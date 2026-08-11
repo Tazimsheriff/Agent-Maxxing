@@ -52,7 +52,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onSelec
               <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-bold text-sm sm:text-lg text-slate-900 truncate">DataMind Agent & Chinook DB Guide</h2>
+              <h2 className="font-bold text-sm sm:text-lg text-slate-900 truncate">Carnivore Agent & Chinook DB Guide</h2>
               <p className="text-[10px] sm:text-xs text-slate-500 font-medium truncate">
                 Dataset timeline, schema scope, valid question categories & AI agent architecture
               </p>
@@ -261,7 +261,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onSelec
               <div className="space-y-2">
                 <h3 className="font-bold text-base text-slate-900">Deterministic Agent Orchestrator Pattern</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  DataMind AI translates your natural language questions into structured SQL, executes safe queries, and dynamically renders visual charts and diagrams.
+                  Carnivore AI translates your natural language questions into structured SQL, executes safe queries, and dynamically renders visual charts and diagrams.
                 </p>
               </div>
 

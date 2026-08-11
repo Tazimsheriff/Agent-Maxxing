@@ -125,7 +125,7 @@ export default function Home() {
               <Bot className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h2 className="font-bold text-base tracking-tight text-slate-900">DataMind AI</h2>
+              <h2 className="font-bold text-base tracking-tight text-slate-900">Carnivore AI</h2>
               <p className="text-[11px] text-slate-500 font-medium">Conversational BI & SQL Agent</p>
             </div>
           </div>
@@ -312,7 +312,7 @@ export default function Home() {
 
             <div className="min-w-0 truncate">
               <h1 className="font-bold text-xs sm:text-sm text-slate-900 truncate">
-                DataMind BI Agent
+                Carnivore BI Agent
               </h1>
               <p className="text-[9px] sm:text-[10px] text-emerald-600 font-semibold flex items-center space-x-1 truncate">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping inline-block shrink-0" />
@@ -385,7 +385,7 @@ export default function Home() {
               </button>
             </div>
             <p className="text-[9px] sm:text-[10px] text-slate-400 text-center mt-1.5 sm:mt-2 font-medium truncate">
-              DataMind executes read-only SQL queries across 3,500+ tracks, 400+ invoices, and 59 customers.
+              Carnivore executes read-only SQL queries across 3,500+ tracks, 400+ invoices, and 59 customers.
             </p>
           </form>
         </div>

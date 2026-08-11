@@ -1,11 +1,11 @@
-# 🧠 DataMind - Autonomous Conversational BI Agent & LLM Database Orchestrator
+# 🥩 Carnivore - Autonomous Conversational BI Agent & LLM Database Orchestrator
 
-> **Hackathon Submission:** An enterprise-grade, end-to-end Conversational Business Intelligence (BI) Agent built with **Next.js 15**, **Vercel AI SDK**, **LibSQL / SQLite**, **Recharts**, and **Mermaid.js**. DataMind translates natural language requests into safe SQL, streams real-time data visualizations, renders live SVG Entity-Relationship (ER) diagrams, and delivers strategic executive takeaways.
+> **Hackathon Submission:** An enterprise-grade, end-to-end Conversational Business Intelligence (BI) Agent built with **Next.js 15**, **Vercel AI SDK**, **LibSQL / SQLite**, **Recharts**, and **Mermaid.js**. Carnivore translates natural language requests into safe SQL, streams real-time data visualizations, renders live SVG Entity-Relationship (ER) diagrams, and delivers strategic executive takeaways.
 
 ---
 
 ## 📑 Table of Contents
-- [🧠 DataMind - Autonomous Conversational BI Agent \& LLM Database Orchestrator](#-datamind---autonomous-conversational-bi-agent--llm-database-orchestrator)
+- [🥩 Carnivore - Autonomous Conversational BI Agent \& LLM Database Orchestrator](#-carnivore---autonomous-conversational-bi-agent--llm-database-orchestrator)
   - [📑 Table of Contents](#-table-of-contents)
   - [🌟 Executive Summary \& Vision](#-executive-summary--vision)
   - [✨ Key Architecture \& Capabilities](#-key-architecture--capabilities)
@@ -41,9 +41,9 @@
 
 ## 🌟 Executive Summary & Vision
 
-Traditional Business Intelligence tools require non-technical stakeholders to rely on data engineering teams to craft SQL queries, build custom dashboards, and prepare static reports. **DataMind** eliminates this friction by serving as an autonomous, conversational interface directly connected to relational database engines.
+Traditional Business Intelligence tools require non-technical stakeholders to rely on data engineering teams to craft SQL queries, build custom dashboards, and prepare static reports. **Carnivore** eliminates this friction by serving as an autonomous, conversational interface directly connected to relational database engines.
 
-By combining deterministic multi-tool AI orchestration with generative client hydration, DataMind allows users to ask complex analytical questions—such as *"Compare total invoice sales across genres from 2021 to 2025 with a line chart and draw an ER diagram"*—and receive immediate, multi-modal answers:
+By combining deterministic multi-tool AI orchestration with generative client hydration, Carnivore allows users to ask complex analytical questions—such as *"Compare total invoice sales across genres from 2021 to 2025 with a line chart and draw an ER diagram"*—and receive immediate, multi-modal answers:
 
 1. **Exact, Safe Read-Only SQL Statements** with performance timing metrics and raw inspectable table rows.
 2. **Interactive Recharts Data Visualizations** (Bar, Line, Pie, Scatter Plots).
@@ -95,7 +95,7 @@ By combining deterministic multi-tool AI orchestration with generative client hy
 
 ## 🤖 Agent Framework & Multi-Provider AI Architecture
 
-DataMind implements a flexible, multi-provider LLM pipeline in `app/api/chat/route.ts`. The orchestrator executes tools in an iterative, multi-step agent loop (`maxSteps: 8`) with deterministic temperature controls (`temperature: 0`).
+Carnivore implements a flexible, multi-provider LLM pipeline in `app/api/chat/route.ts`. The orchestrator executes tools in an iterative, multi-step agent loop (`maxSteps: 8`) with deterministic temperature controls (`temperature: 0`).
 
 ```
 [ User Request ]
@@ -130,14 +130,14 @@ DataMind implements a flexible, multi-provider LLM pipeline in `app/api/chat/rou
 ┌─────────────────────────────────────────────────────────────┐
 │             Real-Time Data Stream to Client UI              │
 │  (Hydrates SqlAccordion, ChartRenderer, MermaidRenderer)     │
-└─────────────────────────────────────────────────────────────┘
+└──────────────────────────────┬──────────────────────────────┘
 ```
 
 ---
 
 ## 🔧 Deep Dive: The 5 Core Agent Tools
 
-DataMind defines 5 modular agent tools in [`lib/agent/tools.ts`](file:///t:/agent%20maxxing/lib/agent/tools.ts), backed by strict Zod schemas:
+Carnivore defines 5 modular agent tools in [`lib/agent/tools.ts`](file:///t:/agent%20maxxing/lib/agent/tools.ts), backed by strict Zod schemas:
 
 ### 1. `get_schema`
 * **Description:** Retrieves the database structure including table names, column details, data types, primary keys, foreign key constraints, and live row counts.
@@ -204,7 +204,7 @@ DataMind defines 5 modular agent tools in [`lib/agent/tools.ts`](file:///t:/agen
 
 ## 🗄️ Database Architecture & Dataset Details
 
-DataMind operates on the industry-standard **Chinook Media SQLite Database**.
+Carnivore operates on the industry-standard **Chinook Media SQLite Database**.
 
 ### Chinook Media SQLite Database Specifications
 
@@ -243,7 +243,7 @@ DataMind operates on the industry-standard **Chinook Media SQLite Database**.
 
 ## 🛡️ Security & Read-Only SQL Guardrails
 
-DataMind implements strict defense-in-depth safety controls in [`lib/db/index.ts`](file:///t:/agent%20maxxing/lib/db/index.ts) to guarantee zero state mutation:
+Carnivore implements strict defense-in-depth safety controls in [`lib/db/index.ts`](file:///t:/agent%20maxxing/lib/db/index.ts) to guarantee zero state mutation:
 
 1. **Keyword Blocklist Enforcement:**
    Regexp checks block destructive SQL statements prior to execution:
@@ -335,7 +335,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## ⚙️ Environment Configuration Guide
 
-DataMind supports multiple LLM providers seamlessly. Configure `.env.local` with one of the following setups:
+Carnivore supports multiple LLM providers seamlessly. Configure `.env.local` with one of the following setups:
 
 | Provider | Environment Variable | Model Variable | Default Model |
 | :--- | :--- | :--- | :--- |
@@ -358,7 +358,7 @@ DATABASE_PATH=./data/chinook.db
 
 ## 🐳 Docker & Cloud Deployment
 
-DataMind is packaged with production-ready Docker configurations featuring multi-stage builds and persistent volume mounting.
+Carnivore is packaged with production-ready Docker configurations featuring multi-stage builds and persistent volume mounting.
 
 ### Option A: Docker Compose (Recommended)
 ```bash
@@ -370,13 +370,13 @@ Access application at `http://localhost:3000`.
 ### Option B: Manual Docker CLI
 ```bash
 # 1. Build Docker Image
-docker build -t datamind-agent .
+docker build -t carnivore-agent .
 
 # 2. Run Container with Environment Variables
 docker run -p 3000:3000 \
   -e GOOGLE_GENERATIVE_AI_API_KEY=your_key_here \
   -v $(pwd)/data:/app/data \
-  datamind-agent
+  carnivore-agent
 ```
 
 ### Option C: Railway Cloud 1-Click Deployment

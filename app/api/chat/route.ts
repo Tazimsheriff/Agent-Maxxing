@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   const ollamaBaseUrl = process.env.OLLAMA_BASE_URL;
   const ollamaModel = process.env.OLLAMA_MODEL || 'llama3.2';
 
-  const buildSystemPrompt = (schema: any) => `You are DataMind, an Operations & Business Intelligence Agent built on the Deterministic Multi-Tool Agent Orchestrator pattern.
+  const buildSystemPrompt = (schema: any) => `You are Carnivore, an Operations & Business Intelligence Agent built on the Deterministic Multi-Tool Agent Orchestrator pattern.
 
 ### CHINOOK DATABASE TIMELINE & DATASET SCOPE
 
@@ -69,7 +69,7 @@ ${JSON.stringify(schema, null, 2)}
         apiKey: openRouterKey,
         headers: {
           'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-          'X-Title': 'DataMind Agent',
+          'X-Title': 'Carnivore Agent',
         },
       });
 
@@ -189,7 +189,7 @@ ${JSON.stringify(schema, null, 2)}
             queryLower.includes('help')
           ) {
             writeText(
-              `👋 **Hello! I am DataMind AI**, your Conversational BI & Business Intelligence Database Agent.\n\n` +
+              `👋 **Hello! I am Carnivore AI**, your Conversational BI & Business Intelligence Database Agent.\n\n` +
                 `I am connected to the **Chinook Media SQLite Database (11 Tables)** containing 3,503 tracks, 412 invoices, 59 customers across 24 countries, and 275 artists.\n\n` +
                 `📅 **Dataset Sales Timeline**: Invoice transactions run strictly from **Jan 1, 2021 to Dec 22, 2025** (5 full calendar years).\n\n` +
                 `**Popular questions you can ask:**\n` +

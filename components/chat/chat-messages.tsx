@@ -23,7 +23,7 @@ export const ChatMessages: React.FC<ChatMessagesProps> = ({ messages, isLoading 
           </div>
           <div className="space-y-1.5 sm:space-y-2">
             <h1 className="text-xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              DataMind Conversational BI Agent
+              Carnivore Conversational BI Agent
             </h1>
             <p className="text-slate-600 text-xs sm:text-sm">
               Query your Chinook database using natural language, execute real-time SQL, and instantly render interactive charts & flowcharts.
@@ -241,7 +241,7 @@ export const ChatMessages: React.FC<ChatMessagesProps> = ({ messages, isLoading 
           <div className="w-6 h-6 rounded-lg bg-blue-100 flex items-center justify-center border border-blue-200">
             <Bot className="w-4 h-4 text-blue-600 animate-spin" />
           </div>
-          <span>DataMind Agent is executing query logic & compiling visualizations...</span>
+          <span>Carnivore Agent is executing query logic & compiling visualizations...</span>
         </div>
       )}
     </div>
