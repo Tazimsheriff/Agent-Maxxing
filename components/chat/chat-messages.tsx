@@ -15,42 +15,42 @@ interface ChatMessagesProps {
 
 export const ChatMessages: React.FC<ChatMessagesProps> = ({ messages, isLoading }) => {
   return (
-    <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+    <div className="flex-1 overflow-y-auto p-2.5 sm:p-4 md:p-6 space-y-4 sm:space-y-6">
       {messages.length === 0 ? (
-        <div className="h-full flex flex-col items-center justify-center text-center p-8 max-w-2xl mx-auto space-y-6">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shadow-xl shadow-blue-500/20">
-            <Bot className="w-9 h-9 text-white" />
+        <div className="h-full flex flex-col items-center justify-center text-center p-4 sm:p-8 max-w-2xl mx-auto space-y-4 sm:space-y-6">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shadow-xl shadow-blue-500/20">
+            <Bot className="w-7 h-7 sm:w-9 sm:h-9 text-white" />
           </div>
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
+          <div className="space-y-1.5 sm:space-y-2">
+            <h1 className="text-xl sm:text-3xl font-bold text-slate-900 tracking-tight">
               DataMind Conversational BI Agent
             </h1>
-            <p className="text-slate-600 text-sm">
+            <p className="text-slate-600 text-xs sm:text-sm">
               Query your Chinook database using natural language, execute real-time SQL, and instantly render interactive charts & flowcharts.
             </p>
           </div>
 
           {/* Quick Start Feature Badges */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 w-full pt-4">
-            <div className="glass-card p-3 rounded-xl border border-amber-200 text-left space-y-1 bg-amber-50/60 shadow-sm">
-              <Calendar className="w-4 h-4 text-amber-600" />
-              <p className="font-semibold text-xs text-slate-900">2021 – 2025 Timeline</p>
-              <p className="text-[11px] text-slate-500">412 Invoices ($2.3K USD)</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 w-full pt-2 sm:pt-4">
+            <div className="glass-card p-2.5 sm:p-3 rounded-xl border border-amber-200 text-left space-y-1 bg-amber-50/60 shadow-sm">
+              <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600" />
+              <p className="font-semibold text-[11px] sm:text-xs text-slate-900">2021 – 2025 Timeline</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500">412 Invoices ($2.3K USD)</p>
             </div>
-            <div className="glass-card p-3 rounded-xl border border-slate-200 text-left space-y-1 bg-white shadow-sm">
-              <Database className="w-4 h-4 text-blue-600" />
-              <p className="font-semibold text-xs text-slate-900">Schema Discovery</p>
-              <p className="text-[11px] text-slate-500">11 Tables & relations</p>
+            <div className="glass-card p-2.5 sm:p-3 rounded-xl border border-slate-200 text-left space-y-1 bg-white shadow-sm">
+              <Database className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
+              <p className="font-semibold text-[11px] sm:text-xs text-slate-900">Schema Discovery</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500">11 Tables & relations</p>
             </div>
-            <div className="glass-card p-3 rounded-xl border border-slate-200 text-left space-y-1 bg-white shadow-sm">
-              <TrendingUp className="w-4 h-4 text-emerald-600" />
-              <p className="font-semibold text-xs text-slate-900">Dynamic Charts</p>
-              <p className="text-[11px] text-slate-500">Bar, Line, Pie & Scatter</p>
+            <div className="glass-card p-2.5 sm:p-3 rounded-xl border border-slate-200 text-left space-y-1 bg-white shadow-sm">
+              <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600" />
+              <p className="font-semibold text-[11px] sm:text-xs text-slate-900">Dynamic Charts</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500">Bar, Line, Pie & Scatter</p>
             </div>
-            <div className="glass-card p-3 rounded-xl border border-slate-200 text-left space-y-1 bg-white shadow-sm">
-              <Sparkles className="w-4 h-4 text-indigo-600" />
-              <p className="font-semibold text-xs text-slate-900">Mermaid ERDs</p>
-              <p className="text-[11px] text-slate-500">Entity relationship diagrams</p>
+            <div className="glass-card p-2.5 sm:p-3 rounded-xl border border-slate-200 text-left space-y-1 bg-white shadow-sm">
+              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" />
+              <p className="font-semibold text-[11px] sm:text-xs text-slate-900">Mermaid ERDs</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500">Entity relationship diagrams</p>
             </div>
           </div>
         </div>
@@ -101,18 +101,18 @@ export const ChatMessages: React.FC<ChatMessagesProps> = ({ messages, isLoading 
           return (
             <div
               key={message.id}
-              className={`flex items-start space-x-3.5 ${
+              className={`flex items-start space-x-2.5 sm:space-x-3.5 ${
                 isUser ? 'justify-end' : 'justify-start'
               }`}
             >
               {!isUser && (
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20">
-                  <Bot className="w-5 h-5 text-white" />
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shrink-0 shadow-md shadow-blue-500/20">
+                  <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                 </div>
               )}
 
               <div
-                className={`max-w-3xl rounded-2xl p-4 shadow-sm ${
+                className={`max-w-[85%] sm:max-w-3xl rounded-2xl p-3 sm:p-4 shadow-sm min-w-0 ${
                   isUser
                     ? 'bg-blue-600 text-white rounded-tr-none'
                     : 'bg-white border border-slate-200 text-slate-800 rounded-tl-none shadow-sm'
@@ -121,7 +121,7 @@ export const ChatMessages: React.FC<ChatMessagesProps> = ({ messages, isLoading 
                 {/* Text Content */}
                 {message.content && (
                   <div
-                    className="prose prose-slate max-w-none text-sm leading-relaxed"
+                    className="prose prose-slate max-w-none text-xs sm:text-sm leading-relaxed overflow-x-auto"
                     dangerouslySetInnerHTML={{
                       __html: marked.parse(
                         message.content.replace(/```(?:mermaid|erDiagram)?\s*(erDiagram[\s\S]*?)```/gi, '').trim() || message.content

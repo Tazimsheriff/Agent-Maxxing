@@ -46,67 +46,67 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose, onSelec
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
       <div className="w-full max-w-4xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-slate-900">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-md shadow-blue-500/20 text-white">
-              <BookOpen className="w-5 h-5" />
+        <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div className="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-md shadow-blue-500/20 text-white shrink-0">
+              <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <h2 className="font-bold text-lg text-slate-900">DataMind Agent & Chinook Database Guide</h2>
-              <p className="text-xs text-slate-500 font-medium">
+            <div className="min-w-0">
+              <h2 className="font-bold text-sm sm:text-lg text-slate-900 truncate">DataMind Agent & Chinook DB Guide</h2>
+              <p className="text-[10px] sm:text-xs text-slate-500 font-medium truncate">
                 Dataset timeline, schema scope, valid question categories & AI agent architecture
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-xl transition"
+            className="p-1.5 sm:p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-xl transition shrink-0 ml-2"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex border-b border-slate-200 bg-slate-100/70 px-6 gap-2 pt-2">
+        <div className="flex border-b border-slate-200 bg-slate-100/70 px-3 sm:px-6 gap-1 sm:gap-2 pt-2 overflow-x-auto whitespace-nowrap no-scrollbar">
           <button
             onClick={() => setActiveTab('database')}
-            className={`flex items-center space-x-2 px-4 py-2.5 rounded-t-xl text-xs font-bold transition border-t border-x ${
+            className={`flex items-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-t-xl text-xs font-bold transition border-t border-x shrink-0 ${
               activeTab === 'database'
                 ? 'bg-white text-blue-600 border-slate-200 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 border-transparent'
             }`}
           >
-            <Database className="w-4 h-4" />
+            <Database className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span>Chinook Dataset & Timeline</span>
           </button>
 
           <button
             onClick={() => setActiveTab('architecture')}
-            className={`flex items-center space-x-2 px-4 py-2.5 rounded-t-xl text-xs font-bold transition border-t border-x ${
+            className={`flex items-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-t-xl text-xs font-bold transition border-t border-x shrink-0 ${
               activeTab === 'architecture'
                 ? 'bg-white text-blue-600 border-slate-200 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 border-transparent'
             }`}
           >
-            <Cpu className="w-4 h-4" />
+            <Cpu className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span>How the Agent Works</span>
           </button>
 
           <button
             onClick={() => setActiveTab('prompts')}
-            className={`flex items-center space-x-2 px-4 py-2.5 rounded-t-xl text-xs font-bold transition border-t border-x ${
+            className={`flex items-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-t-xl text-xs font-bold transition border-t border-x shrink-0 ${
               activeTab === 'prompts'
                 ? 'bg-white text-blue-600 border-slate-200 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 border-transparent'
             }`}
           >
-            <HelpCircle className="w-4 h-4" />
+            <HelpCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span>Sample Questions</span>
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-white">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-4 sm:space-y-6 bg-white">
           {/* TAB 1: Chinook Database Overview & Timeline */}
           {activeTab === 'database' && (
             <div className="space-y-6">
