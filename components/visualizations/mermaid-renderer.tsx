@@ -9,6 +9,42 @@ interface MermaidRendererProps {
   explanation?: string;
 }
 
+function sanitizeMermaidSyntax(raw: string): string {
+  if (!raw) return '';
+  let cleaned = raw
+    .replace(/```mermaid/gi, '')
+    .replace(/```erDiagram/gi, '')
+    .replace(/```/g, '')
+    .trim();
+
+  if (!cleaned.startsWith('erDiagram') && !cleaned.startsWith('flowchart') && !cleaned.startsWith('graph')) {
+    cleaned = `erDiagram\n${cleaned}`;
+  }
+
+  // If erDiagram: sanitize data types with parenthesized specs (e.g., NVARCHAR(160) -> NVARCHAR) and comma separators
+  if (cleaned.includes('erDiagram')) {
+    // Strip parenthesized type specs like NVARCHAR(160) or NUMERIC(10,2)
+    cleaned = cleaned.replace(/NVARCHAR\s*\(\d+\)/gi, 'NVARCHAR');
+    cleaned = cleaned.replace(/VARCHAR\s*\(\d+\)/gi, 'VARCHAR');
+    cleaned = cleaned.replace(/NUMERIC\s*\(\d+,\s*\d+\)/gi, 'NUMERIC');
+    cleaned = cleaned.replace(/DECIMAL\s*\(\d+,\s*\d+\)/gi, 'DECIMAL');
+    cleaned = cleaned.replace(/\(\d+,\s*\d+\)/g, '');
+    cleaned = cleaned.replace(/\(\d+\)/g, '');
+
+    // Convert commas inside { ... } entity attribute blocks to newlines
+    cleaned = cleaned.replace(/\{([^}]+)\}/g, (match, body) => {
+      const sanitizedLines = body
+        .split(/[\n,]/)
+        .map((line: string) => line.trim())
+        .filter(Boolean)
+        .join('\n    ');
+      return `{\n    ${sanitizedLines}\n  }`;
+    });
+  }
+
+  return cleaned;
+}
+
 export const MermaidRenderer: React.FC<MermaidRendererProps> = ({
   mermaidSyntax,
   title,
@@ -24,27 +60,32 @@ export const MermaidRenderer: React.FC<MermaidRendererProps> = ({
     async function renderMermaid() {
       try {
         const mermaidModule = (await import('mermaid')).default;
+        
+        // Prevent default Mermaid error overlay in browser console/window
+        mermaidModule.parseError = (err: any) => {
+          console.warn('Mermaid parse warning:', err);
+        };
+
         mermaidModule.initialize({
           startOnLoad: false,
-          theme: 'dark',
+          theme: 'default',
           themeVariables: {
-            darkMode: true,
-            background: '#0f172a',
+            darkMode: false,
+            background: '#ffffff',
             primaryColor: '#3b82f6',
-            primaryTextColor: '#f8fafc',
-            primaryBorderColor: '#60a5fa',
-            lineColor: '#94a3b8',
+            primaryTextColor: '#0f172a',
+            primaryBorderColor: '#2563eb',
+            lineColor: '#475569',
             secondaryColor: '#10b981',
             tertiaryColor: '#f59e0b',
+            fontFamily: 'Inter, system-ui, sans-serif',
           },
           securityLevel: 'loose',
         });
 
         const id = `mermaid-${Math.random().toString(36).substring(2, 9)}`;
-        const cleanSyntax = mermaidSyntax
-          .replace(/```mermaid/gi, '')
-          .replace(/```/g, '')
-          .trim();
+        const cleanSyntax = sanitizeMermaidSyntax(mermaidSyntax);
+        
         const { svg } = await mermaidModule.render(id, cleanSyntax);
         if (isMounted) {
           setSvgContent(svg);
@@ -52,8 +93,8 @@ export const MermaidRenderer: React.FC<MermaidRendererProps> = ({
         }
       } catch (err: any) {
         if (isMounted) {
-          console.error('Mermaid render error:', err);
-          setError(err.message || 'Failed to render Mermaid diagram.');
+          console.warn('Mermaid render caught error:', err);
+          setError(err.message || 'Unable to parse diagram syntax.');
         }
       }
     }
@@ -80,37 +121,37 @@ export const MermaidRenderer: React.FC<MermaidRendererProps> = ({
   };
 
   return (
-    <div className="glass-card rounded-xl p-5 my-4 text-white shadow-xl border border-slate-700/60">
+    <div className="bg-white rounded-xl p-5 my-4 text-slate-900 shadow-sm border border-slate-200">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4 border-b border-slate-700/50 pb-3">
+      <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
         <div className="flex items-center space-x-3">
-          <div className="p-2 rounded-lg bg-indigo-950/80 border border-indigo-700/60">
-            <Network className="w-5 h-5 text-indigo-400" />
+          <div className="p-2 rounded-lg bg-indigo-50 border border-indigo-200">
+            <Network className="w-5 h-5 text-indigo-600" />
           </div>
           <div>
-            <h3 className="font-semibold text-lg text-slate-100">{title}</h3>
-            {explanation && <p className="text-xs text-slate-400">{explanation}</p>}
+            <h3 className="font-bold text-lg text-slate-900">{title}</h3>
+            {explanation && <p className="text-xs text-slate-500">{explanation}</p>}
           </div>
         </div>
         {svgContent && (
           <button
             onClick={handleDownloadSVG}
-            className="flex items-center space-x-1 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white px-3 py-1.5 rounded-lg border border-slate-700 transition"
+            className="flex items-center space-x-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-1.5 rounded-lg border border-slate-200 transition"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Download SVG</span>
+            <span>Export SVG</span>
           </button>
         )}
       </div>
 
       {/* Content */}
       {error ? (
-        <div className="p-4 bg-red-950/40 border border-red-800/60 rounded-lg text-red-300 text-sm flex items-start space-x-2">
-          <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm flex items-start space-x-2">
+          <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
           <div>
-            <p className="font-medium">Diagram Syntax Error</p>
-            <p className="text-xs text-red-400 mt-1">{error}</p>
-            <pre className="mt-2 text-xs bg-slate-900 p-2 rounded text-slate-300 overflow-x-auto">
+            <p className="font-bold">Diagram Rendering Warning</p>
+            <p className="text-xs text-red-600 mt-1">{error}</p>
+            <pre className="mt-2 text-xs bg-slate-100 p-2 rounded text-slate-800 overflow-x-auto font-mono">
               {mermaidSyntax}
             </pre>
           </div>
@@ -118,13 +159,13 @@ export const MermaidRenderer: React.FC<MermaidRendererProps> = ({
       ) : svgContent ? (
         <div
           ref={containerRef}
-          className="w-full overflow-x-auto py-4 bg-slate-950/70 rounded-lg border border-slate-800 flex justify-center items-center"
+          className="w-full overflow-x-auto py-6 px-4 bg-slate-50 rounded-xl border border-slate-200 flex justify-center items-center"
           dangerouslySetInnerHTML={{ __html: svgContent }}
         />
       ) : (
-        <div className="py-12 flex justify-center items-center space-x-2 text-slate-400 text-sm">
-          <div className="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-          <span>Generating Mermaid Diagram...</span>
+        <div className="py-12 flex justify-center items-center space-x-2 text-slate-500 text-sm font-medium">
+          <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+          <span>Rendering Interactive ER Diagram...</span>
         </div>
       )}
     </div>

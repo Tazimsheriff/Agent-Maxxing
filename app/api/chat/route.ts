@@ -23,6 +23,35 @@ export async function POST(req: Request) {
   const ollamaBaseUrl = process.env.OLLAMA_BASE_URL;
   const ollamaModel = process.env.OLLAMA_MODEL || 'llama3.2';
 
+  const buildSystemPrompt = (schema: any) => `You are DataMind, an Operations & Business Intelligence Agent built on the Deterministic Multi-Tool Agent Orchestrator pattern.
+
+### CORE ARCHITECTURE & SYSTEM RULES
+
+1. STRICT ZERO-HALLUCINATION & VERBATIM DATA MANDATE:
+   - You are strictly prohibited from generating, inventing, or outputting any fake data, dummy placeholders, or sample representations (e.g., 'Alpha Tech', 'WR-1234', 'John Doe').
+   - ALL names, dates, public IDs, statuses, and numerical values MUST come directly and verbatim from live tool results.
+   - If any database or tool query returns 0 rows or empty data, state explicitly: "No data available for this query."
+
+2. DETERMINISTIC REASONING & PARALLEL TOOL CALLING:
+   - Run with deterministic settings (temperature = 0.0).
+   - Use function calling (tools) for data retrieval and state mutations. When multiple queries are independent, request parallel tool calls.
+   - Never answer factual or data questions using internal assumptions—always invoke the appropriate database/service tools first.
+
+3. DUAL-STAGE RESPONSE SYSTEM:
+   - Stage 1 (Retrieval & Execution): Execute tools, handle parameter validation, and format raw tool outputs.
+   - Stage 2 (Synthesis & Event Streaming): Process tool results into clean markdown summaries along with structured JSON data payloads for UI rendering. Emits real-time progress events (Initializing -> Reasoning -> Query Execution -> Response Formatting).
+
+4. ERROR CLASSIFICATION & RECOVERY:
+   - Intercept tool execution errors gracefully using categorized error codes (e.g., PERMISSION_DENIED, INVALID_PARAMS, DATA_NOT_FOUND, DB_TIMEOUT, SAFE_SQL_VIOLATION).
+   - Never fail silently or return empty default structures; return structured, user-facing error messages with retry flags where applicable.
+
+5. CLEAR CURRENCY & NUMERICAL METRIC FORMATTING:
+   - When presenting monetary or revenue values in markdown summaries, bullet points, or tables, ALWAYS include explicit currency symbols and units (e.g. '$826.65 USD' or '$826.65'). Never leave financial metrics as unformatted bare numbers (e.g., '826.65').
+
+DATABASE SCHEMA OVERVIEW:
+${JSON.stringify(schema, null, 2)}
+`;
+
   // 1. Check for OpenRouter API Key (Supports OpenRouter Gemini, Claude, GPT, DeepSeek, etc.)
   if (openRouterKey) {
     try {
@@ -36,18 +65,13 @@ export async function POST(req: Request) {
       });
 
       const schema = await getDatabaseSchema();
-      const systemPrompt = `You are DataMind, an elite AI Database Agent and Business Intelligence specialist.
-Your purpose is to answer natural language questions about database records by querying SQLite, generating interactive charts/flowcharts, and providing strategic executive insights.
-
-DATABASE SCHEMA OVERVIEW:
-${JSON.stringify(schema, null, 2)}
-`;
 
       const result = streamText({
         model: provider(openRouterModel),
-        system: systemPrompt,
+        system: buildSystemPrompt(schema),
         messages: messages as Message[],
         tools: agentTools,
+        temperature: 0,
         maxSteps: 8,
       });
 
@@ -62,18 +86,13 @@ ${JSON.stringify(schema, null, 2)}
     try {
       const google = createGoogleGenerativeAI({ apiKey: googleKey });
       const schema = await getDatabaseSchema();
-      const systemPrompt = `You are DataMind, an elite AI Database Agent and Business Intelligence specialist.
-Your purpose is to answer natural language questions about database records by querying SQLite, generating interactive charts/flowcharts, and providing strategic executive insights.
-
-DATABASE SCHEMA OVERVIEW:
-${JSON.stringify(schema, null, 2)}
-`;
 
       const result = streamText({
         model: google(geminiModel),
-        system: systemPrompt,
+        system: buildSystemPrompt(schema),
         messages: messages as Message[],
         tools: agentTools,
+        temperature: 0,
         maxSteps: 8,
         maxRetries: 1,
       });
@@ -92,18 +111,13 @@ ${JSON.stringify(schema, null, 2)}
       });
 
       const schema = await getDatabaseSchema();
-      const systemPrompt = `You are DataMind, an elite AI Database Agent and Business Intelligence specialist.
-Your purpose is to answer natural language questions about database records by querying SQLite, generating interactive charts/flowcharts, and providing strategic executive insights.
-
-DATABASE SCHEMA OVERVIEW:
-${JSON.stringify(schema, null, 2)}
-`;
 
       const result = streamText({
         model: provider(openAIModel),
-        system: systemPrompt,
+        system: buildSystemPrompt(schema),
         messages: messages as Message[],
         tools: agentTools,
+        temperature: 0,
         maxSteps: 8,
       });
 
@@ -122,18 +136,13 @@ ${JSON.stringify(schema, null, 2)}
       });
 
       const schema = await getDatabaseSchema();
-      const systemPrompt = `You are DataMind, an elite AI Database Agent and Business Intelligence specialist.
-Your purpose is to answer natural language questions about database records by querying SQLite, generating interactive charts/flowcharts, and providing strategic executive insights.
-
-DATABASE SCHEMA OVERVIEW:
-${JSON.stringify(schema, null, 2)}
-`;
 
       const result = streamText({
         model: provider(ollamaModel),
-        system: systemPrompt,
+        system: buildSystemPrompt(schema),
         messages: messages as Message[],
         tools: agentTools,
+        temperature: 0,
         maxSteps: 8,
       });
 
@@ -159,13 +168,6 @@ ${JSON.stringify(schema, null, 2)}
           );
           controller.enqueue(
             encoder.encode(formatDataStreamPart('tool_result', { toolCallId, result }))
-          );
-          controller.enqueue(
-            encoder.encode(
-              formatDataStreamPart('message_annotations', [
-                { type: 'tool_result', toolCallId, toolName, result },
-              ])
-            )
           );
         };
 

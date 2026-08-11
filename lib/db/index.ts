@@ -2,8 +2,23 @@ import { createClient, Client } from '@libsql/client';
 import path from 'path';
 import fs from 'fs';
 
+// Automatically load .env.local if present
+if (fs.existsSync('.env.local')) {
+  const envContent = fs.readFileSync('.env.local', 'utf-8');
+  for (const line of envContent.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed && !trimmed.startsWith('#') && trimmed.includes('=')) {
+      const [key, ...valParts] = trimmed.split('=');
+      const val = valParts.join('=').trim();
+      if (key.trim() && !process.env[key.trim()]) {
+        process.env[key.trim()] = val;
+      }
+    }
+  }
+}
+
 // Database file path
-const rawDbPath = process.env.DATABASE_PATH || path.join('data', 'ecommerce.db');
+const rawDbPath = process.env.DATABASE_PATH || path.join('data', 'chinook.db');
 const DB_PATH = path.isAbsolute(rawDbPath) ? rawDbPath : path.resolve(process.cwd(), rawDbPath);
 
 // Ensure data directory exists
@@ -111,7 +126,9 @@ export interface QueryResult {
   rowCount: number;
   columns: string[];
   rows: Record<string, any>[];
+  message?: string;
   error?: string;
+  errorCode?: 'INVALID_PARAMS' | 'DATA_NOT_FOUND' | 'DB_TIMEOUT' | 'SAFE_SQL_VIOLATION' | 'DB_ERROR';
 }
 
 /**
@@ -120,6 +137,19 @@ export interface QueryResult {
 export async function executeSafeQuery(querySql: string): Promise<QueryResult> {
   const startTime = Date.now();
   const sqlTrimmed = querySql.trim();
+
+  if (!sqlTrimmed) {
+    return {
+      success: false,
+      sql: querySql,
+      executionTimeMs: Date.now() - startTime,
+      rowCount: 0,
+      columns: [],
+      rows: [],
+      error: 'Invalid parameter: SQL query string cannot be empty.',
+      errorCode: 'INVALID_PARAMS',
+    };
+  }
 
   // Security Check: Enforce strictly SELECT / WITH (read-only queries)
   const forbiddenKeywords = [/DROP\s+/i, /DELETE\s+/i, /INSERT\s+/i, /UPDATE\s+/i, /ALTER\s+/i, /CREATE\s+/i, /TRUNCATE\s+/i, /EXEC\s+/i];
@@ -134,6 +164,7 @@ export async function executeSafeQuery(querySql: string): Promise<QueryResult> {
         columns: [],
         rows: [],
         error: `Security Error: Non-read-only statement detected. Queries must be read-only SELECT statements.`,
+        errorCode: 'SAFE_SQL_VIOLATION',
       };
     }
   }
@@ -148,6 +179,7 @@ export async function executeSafeQuery(querySql: string): Promise<QueryResult> {
       columns: [],
       rows: [],
       error: `Security Error: Executing multiple SQL statements in a single call is prohibited.`,
+      errorCode: 'SAFE_SQL_VIOLATION',
     };
   }
 
@@ -167,6 +199,8 @@ export async function executeSafeQuery(querySql: string): Promise<QueryResult> {
       return obj;
     });
 
+    const isZeroRows = rows.length === 0;
+
     return {
       success: true,
       sql: querySql,
@@ -174,8 +208,18 @@ export async function executeSafeQuery(querySql: string): Promise<QueryResult> {
       rowCount: rows.length,
       columns,
       rows,
+      message: isZeroRows ? 'No data available for this query.' : undefined,
     };
   } catch (err: any) {
+    const errMsg = err.message || String(err);
+    let errorCode: 'INVALID_PARAMS' | 'DATA_NOT_FOUND' | 'DB_TIMEOUT' | 'SAFE_SQL_VIOLATION' | 'DB_ERROR' = 'DB_ERROR';
+    
+    if (errMsg.includes('syntax') || errMsg.includes('no such table') || errMsg.includes('no such column')) {
+      errorCode = 'INVALID_PARAMS';
+    } else if (errMsg.includes('timeout')) {
+      errorCode = 'DB_TIMEOUT';
+    }
+
     return {
       success: false,
       sql: querySql,
@@ -183,7 +227,8 @@ export async function executeSafeQuery(querySql: string): Promise<QueryResult> {
       rowCount: 0,
       columns: [],
       rows: [],
-      error: err.message || String(err),
+      error: errMsg,
+      errorCode,
     };
   }
 }

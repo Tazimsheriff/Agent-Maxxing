@@ -82,22 +82,56 @@ export const ChartRenderer: React.FC<ChartProps> = ({
     document.body.removeChild(downloadLink);
   };
 
+  const isCurrencyKey = (key: string) => {
+    const k = key.toLowerCase();
+    return k.includes('revenue') || k.includes('sales') || k.includes('price') || k.includes('cost') || k.includes('amount') || k.includes('subtotal') || k.includes('tax') || k.includes('discount') || k.includes('$');
+  };
+
+  const formatValue = (val: any, keyName: string = '') => {
+    if (typeof val !== 'number') return String(val ?? '');
+    const isCurrency = isCurrencyKey(keyName);
+
+    if (Math.abs(val) >= 1_000_000_000) {
+      return isCurrency ? `$${(val / 1_000_000_000).toFixed(2)}B USD` : `${(val / 1_000_000_000).toFixed(2)}B`;
+    }
+    if (Math.abs(val) >= 1_000_000) {
+      return isCurrency ? `$${(val / 1_000_000).toFixed(2)}M USD` : `${(val / 1_000_000).toFixed(2)}M`;
+    }
+    if (Math.abs(val) >= 10_000) {
+      return isCurrency ? `$${(val / 1_000).toFixed(1)}K USD` : `${(val / 1_000).toFixed(1)}K`;
+    }
+    if (isCurrency) {
+      return `$${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD`;
+    }
+    return val.toLocaleString('en-US');
+  };
+
+  const formatYAxisTick = (val: any) => {
+    if (typeof val !== 'number') return String(val ?? '');
+    const isCurrency = normalizedYAxisKeys.some(isCurrencyKey);
+
+    if (Math.abs(val) >= 1_000_000_000) return isCurrency ? `$${val / 1_000_000_000}B` : `${val / 1_000_000_000}B`;
+    if (Math.abs(val) >= 1_000_000) return isCurrency ? `$${val / 1_000_000}M` : `${val / 1_000_000}M`;
+    if (Math.abs(val) >= 1_000) return isCurrency ? `$${val / 1_000}K` : `${val / 1_000}K`;
+    return isCurrency ? `$${val}` : `${val}`;
+  };
+
   return (
-    <div ref={chartRef} className="glass-card rounded-xl p-5 my-4 text-white shadow-xl border border-slate-700/60">
+    <div ref={chartRef} className="bg-white rounded-xl p-5 my-4 text-slate-900 shadow-sm border border-slate-200">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4 border-b border-slate-700/50 pb-3">
+      <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
         <div className="flex items-center space-x-3">
-          <div className="p-2 rounded-lg bg-slate-800/80 border border-slate-700">
+          <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
             {getChartIcon()}
           </div>
           <div>
-            <h3 className="font-semibold text-lg text-slate-100">{title}</h3>
-            {description && <p className="text-xs text-slate-400">{description}</p>}
+            <h3 className="font-bold text-lg text-slate-900">{title}</h3>
+            {description && <p className="text-xs text-slate-500">{description}</p>}
           </div>
         </div>
         <button
           onClick={handleDownloadSVG}
-          className="flex items-center space-x-1 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white px-3 py-1.5 rounded-lg border border-slate-700 transition"
+          className="flex items-center space-x-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-1.5 rounded-lg border border-slate-200 transition"
           title="Export Chart as SVG"
         >
           <Download className="w-3.5 h-3.5" />
@@ -106,30 +140,32 @@ export const ChartRenderer: React.FC<ChartProps> = ({
       </div>
 
       {/* Chart Canvas */}
-      <div className="w-full h-72 pt-2">
+      <div className={`w-full ${chartType === 'pie' && data.length > 8 ? 'h-[400px]' : 'h-72'} pt-2`}>
         <ResponsiveContainer width="100%" height="100%">
           {chartType === 'bar' ? (
-            <BarChart data={data} margin={{ top: 10, right: 30, left: 0, bottom: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-              <XAxis dataKey={xAxisKey} stroke="#94a3b8" tick={{ fill: '#94a3b8', fontSize: 12 }} />
-              <YAxis stroke="#94a3b8" tick={{ fill: '#94a3b8', fontSize: 12 }} />
+            <BarChart data={data} margin={{ top: 10, right: 30, left: 10, bottom: 25 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis dataKey={xAxisKey} stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} />
+              <YAxis stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} tickFormatter={formatYAxisTick} />
               <Tooltip
-                contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', color: '#f8fafc', borderRadius: '8px' }}
+                contentStyle={{ backgroundColor: '#ffffff', borderColor: '#cbd5e1', color: '#0f172a', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}
+                formatter={(value: any, name: any) => [formatValue(value, String(name)), String(name).replace(/([A-Z])/g, ' $1').trim()]}
               />
-              <Legend wrapperStyle={{ paddingTop: '10px' }} />
+              <Legend wrapperStyle={{ paddingTop: '10px', fontSize: '12px' }} />
               {normalizedYAxisKeys.map((key, index) => (
                 <Bar key={key} dataKey={key} fill={COLOR_PALETTE[index % COLOR_PALETTE.length]} radius={[4, 4, 0, 0]} />
               ))}
             </BarChart>
           ) : chartType === 'line' ? (
-            <LineChart data={data} margin={{ top: 10, right: 30, left: 0, bottom: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-              <XAxis dataKey={xAxisKey} stroke="#94a3b8" tick={{ fill: '#94a3b8', fontSize: 12 }} />
-              <YAxis stroke="#94a3b8" tick={{ fill: '#94a3b8', fontSize: 12 }} />
+            <LineChart data={data} margin={{ top: 10, right: 30, left: 10, bottom: 25 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis dataKey={xAxisKey} stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} />
+              <YAxis stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} tickFormatter={formatYAxisTick} />
               <Tooltip
-                contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', color: '#f8fafc', borderRadius: '8px' }}
+                contentStyle={{ backgroundColor: '#ffffff', borderColor: '#cbd5e1', color: '#0f172a', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}
+                formatter={(value: any, name: any) => [formatValue(value, String(name)), String(name).replace(/([A-Z])/g, ' $1').trim()]}
               />
-              <Legend wrapperStyle={{ paddingTop: '10px' }} />
+              <Legend wrapperStyle={{ paddingTop: '10px', fontSize: '12px' }} />
               {normalizedYAxisKeys.map((key, index) => (
                 <Line
                   key={key}
@@ -142,21 +178,23 @@ export const ChartRenderer: React.FC<ChartProps> = ({
               ))}
             </LineChart>
           ) : chartType === 'pie' ? (
-            <PieChart margin={{ top: 10, right: 30, left: 0, bottom: 10 }}>
+            <PieChart margin={{ top: 10, right: 30, left: 30, bottom: 20 }}>
               <Tooltip
-                contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', color: '#f8fafc', borderRadius: '8px' }}
+                contentStyle={{ backgroundColor: '#ffffff', borderColor: '#cbd5e1', color: '#0f172a', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}
+                formatter={(value: any, name: any) => [formatValue(value, String(name)), String(name).replace(/([A-Z])/g, ' $1').trim()]}
               />
-              <Legend />
+              <Legend wrapperStyle={{ paddingTop: '15px', fontSize: '11px', maxHeight: '90px', overflowY: 'auto' }} />
               <Pie
                 data={data}
                 dataKey={normalizedYAxisKeys[0] || 'value'}
                 nameKey={xAxisKey}
                 cx="50%"
-                cy="50%"
-                outerRadius={90}
-                innerRadius={45}
-                paddingAngle={4}
-                label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                cy={data.length > 8 ? '38%' : '45%'}
+                outerRadius={data.length > 8 ? 80 : 95}
+                innerRadius={data.length > 8 ? 40 : 50}
+                paddingAngle={2}
+                label={({ name, percent }) => (percent && percent >= 0.03 ? `${name}: ${(percent * 100).toFixed(0)}%` : '')}
+                labelLine={data.length <= 8}
               >
                 {data.map((_, index) => (
                   <Cell key={`cell-${index}`} fill={COLOR_PALETTE[index % COLOR_PALETTE.length]} />
@@ -164,12 +202,13 @@ export const ChartRenderer: React.FC<ChartProps> = ({
               </Pie>
             </PieChart>
           ) : (
-            <ScatterChart margin={{ top: 10, right: 30, left: 0, bottom: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-              <XAxis dataKey={xAxisKey} stroke="#94a3b8" tick={{ fill: '#94a3b8', fontSize: 12 }} name={xAxisKey} />
-              <YAxis dataKey={normalizedYAxisKeys[0]} stroke="#94a3b8" tick={{ fill: '#94a3b8', fontSize: 12 }} name={normalizedYAxisKeys[0]} />
+            <ScatterChart margin={{ top: 10, right: 30, left: 10, bottom: 25 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis dataKey={xAxisKey} stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} name={xAxisKey} />
+              <YAxis dataKey={normalizedYAxisKeys[0]} stroke="#64748b" tick={{ fill: '#475569', fontSize: 11 }} tickFormatter={formatYAxisTick} name={normalizedYAxisKeys[0]} />
               <Tooltip
-                contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', color: '#f8fafc', borderRadius: '8px' }}
+                contentStyle={{ backgroundColor: '#ffffff', borderColor: '#cbd5e1', color: '#0f172a', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}
+                formatter={(value: any, name: any) => [formatValue(value, String(name)), String(name).replace(/([A-Z])/g, ' $1').trim()]}
                 cursor={{ strokeDasharray: '3 3' }}
               />
               <Scatter name={title} data={data} fill="#8b5cf6" />

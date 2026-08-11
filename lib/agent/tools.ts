@@ -20,6 +20,7 @@ export const getSchemaTool = tool({
         if (!table) {
           return {
             success: false,
+            errorCode: 'DATA_NOT_FOUND',
             error: `Table "${tableName}" not found in database. Available tables: ${fullSchema.tables.map((t) => t.tableName).join(', ')}`,
           };
         }
@@ -37,6 +38,7 @@ export const getSchemaTool = tool({
     } catch (err: any) {
       return {
         success: false,
+        errorCode: 'DB_ERROR',
         error: `Failed to fetch database schema: ${err.message}`,
       };
     }
@@ -99,7 +101,11 @@ export const generateFlowchartTool = tool({
   parameters: z.object({
     diagramType: z.enum(['erDiagram', 'flowchart', 'sequenceDiagram']).describe('Type of diagram'),
     title: z.string().describe('Title of the diagram or process'),
-    mermaidSyntax: z.string().describe('Valid Mermaid.js diagram markup syntax (e.g., "erDiagram\\n  CUSTOMERS ||--o{ ORDERS : places")'),
+    mermaidSyntax: z
+      .string()
+      .describe(
+        'Valid Mermaid.js diagram markup syntax. For erDiagram: separate attributes inside entity blocks with newlines (NO commas), omit parenthesized type lengths (e.g. use NVARCHAR instead of NVARCHAR(160) and NUMERIC instead of NUMERIC(10,2)). Example: "erDiagram\\n  Artist {\\n    INTEGER ArtistId PK\\n    NVARCHAR Name\\n  }"'
+      ),
     explanation: z.string().optional().describe('Explanation of the relationships or steps rendered in the diagram'),
   }),
   execute: async ({ diagramType, title, mermaidSyntax, explanation }) => {
