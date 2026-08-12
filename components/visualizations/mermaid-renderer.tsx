@@ -17,6 +17,8 @@ const KNOWN_TYPES = new Set([
   'BOOLEAN', 'BOOL', 'BLOB', 'UUID'
 ]);
 
+const REL_OP_REGEX = /(?:\|\||o\{|\}\||\}o|\|\{|o\|)\s*--\s*(?:\|\||o\{|\}\||\}o|\|\{|\||o)/;
+
 function sanitizeMermaidSyntax(raw: string): string {
   if (!raw) return 'erDiagram\n';
 
@@ -29,11 +31,11 @@ function sanitizeMermaidSyntax(raw: string): string {
     .replace(/```/g, '')
     .trim();
 
-  // 2. Extract erDiagram section if surrounded by prose or backticks
-  if (cleaned.includes('erDiagram')) {
-    const erIdx = cleaned.indexOf('erDiagram');
-    cleaned = cleaned.substring(erIdx);
-  } else if (!cleaned.startsWith('erDiagram') && !cleaned.startsWith('flowchart') && !cleaned.startsWith('graph')) {
+  // 2. Extract erDiagram block strictly starting from "erDiagram" keyword on a line boundary
+  const erMatch = cleaned.match(/(?:^|\n)\s*(erDiagram\b[\s\S]*)/i);
+  if (erMatch) {
+    cleaned = erMatch[1].trim();
+  } else if (!cleaned.startsWith('flowchart') && !cleaned.startsWith('graph')) {
     cleaned = `erDiagram\n${cleaned}`;
   }
 
@@ -44,13 +46,8 @@ function sanitizeMermaidSyntax(raw: string): string {
   }
 
   if (cleaned.startsWith('erDiagram') || cleaned.includes('erDiagram')) {
-    // Ensure erDiagram header is followed by newline
-    cleaned = cleaned.replace(/^erDiagram\s*/, 'erDiagram\n');
+    cleaned = cleaned.replace(/^erDiagram\b/i, '').trim();
 
-    // Fix `{ INTEGER` on same line as entity opening `{` (e.g. `Album { INTEGER`)
-    cleaned = cleaned.replace(/([A-Za-z0-9_]+)\s*\{\s*([A-Za-z0-9_]+)/g, '$1 {\n    $2');
-
-    // Strip type length parenthesized specs like NVARCHAR(160) -> NVARCHAR or NUMERIC(10,2) -> NUMERIC
     cleaned = cleaned.replace(/NVARCHAR\s*\(\d+\)/gi, 'NVARCHAR');
     cleaned = cleaned.replace(/VARCHAR\s*\(\d+\)/gi, 'VARCHAR');
     cleaned = cleaned.replace(/NUMERIC\s*\(\d+,\s*\d+\)/gi, 'NUMERIC');
@@ -58,7 +55,8 @@ function sanitizeMermaidSyntax(raw: string): string {
     cleaned = cleaned.replace(/\(\d+,\s*\d+\)/g, '');
     cleaned = cleaned.replace(/\(\d+\)/g, '');
 
-    // Format & fix attributes inside { ... } entity blocks
+    cleaned = cleaned.replace(/([A-Za-z0-9_]+)\s*\{\s*([A-Za-z0-9_]+)/g, '$1 {\n    $2');
+
     cleaned = cleaned.replace(/\{([^}]+)\}/g, (match, body) => {
       const rawLines = body.split('\n').map((l: string) => l.trim()).filter(Boolean);
       const sanitizedAttrLines: string[] = [];
@@ -72,7 +70,6 @@ function sanitizeMermaidSyntax(raw: string): string {
           const tokens = attr.split(/\s+/).filter(Boolean);
           if (tokens.length === 0) continue;
 
-          // Swap token[0] and token[1] if token[1] is a known data type and token[0] is not (e.g., "Address NVARCHAR" -> "NVARCHAR Address")
           if (tokens.length >= 2) {
             const firstUpper = tokens[0].toUpperCase();
             const secondUpper = tokens[1].toUpperCase();
@@ -90,70 +87,68 @@ function sanitizeMermaidSyntax(raw: string): string {
       return `{\n    ${sanitizedAttrLines.join('\n    ')}\n  }`;
     });
 
-    // Process lines outside entity blocks
     const lines = cleaned.split('\n');
-    const sanitizedLines: string[] = [];
+    const finalLines: string[] = ['erDiagram'];
     let insideBlock = false;
 
     for (let line of lines) {
       const trimmed = line.trim();
-      if (!trimmed) {
-        sanitizedLines.push('');
+      if (!trimmed || trimmed.toLowerCase() === 'erdiagram') {
         continue;
       }
 
-      if (trimmed.includes('{') && !trimmed.includes('--')) {
+      const entityOpenMatch = trimmed.match(/^([A-Za-z0-9_]+)\s*\{$/);
+      if (entityOpenMatch) {
         insideBlock = true;
-        sanitizedLines.push(line);
+        finalLines.push(`${entityOpenMatch[1]} {`);
         continue;
       }
 
-      if (trimmed.includes('}') && !trimmed.includes('--')) {
+      if (trimmed === '}') {
         insideBlock = false;
-        sanitizedLines.push(line);
+        finalLines.push('}');
         continue;
       }
 
       if (insideBlock) {
-        sanitizedLines.push(line);
+        finalLines.push(`    ${trimmed}`);
         continue;
       }
 
-      // If line contains relationship syntax or dashes `--`
-      if (trimmed.includes('--') && !trimmed.startsWith('%%')) {
-        let fixedLine = trimmed
-          .replace(/\|\|--o$/g, '||--o{')
-          .replace(/\|\|--\|$/g, '||--|{')
-          .replace(/\|\|--$/g, '||--||');
+      // Match relationship: LeftEntity Operator RightEntity [: "label"]
+      // Requires operator to contain dashes `--`
+      let fixedLine = trimmed
+        .replace(/\|\|--o$/g, '||--o{')
+        .replace(/\|\|--\|$/g, '||--|{')
+        .replace(/\|\|--$/g, '||--||');
 
-        const relMatch = fixedLine.match(/^([A-Za-z0-9_]+)\s*(\S+--\S+)\s*([A-Za-z0-9_]+)(?:\s*:\s*(.*))?$/);
+      const relMatch = fixedLine.match(/^([A-Za-z0-9_]+)\s*(\S*--\S*)\s*([A-Za-z0-9_]+)(?:\s*:\s*(.*))?$/);
+      if (relMatch) {
+        const leftEntity = relMatch[1];
+        let relOp = relMatch[2];
+        const rightEntity = relMatch[3];
+        let label = relMatch[4] ? relMatch[4].trim() : 'relates to';
 
-        if (relMatch) {
-          const leftEntity = relMatch[1];
-          let relOp = relMatch[2];
-          const rightEntity = relMatch[3];
-          let label = relMatch[4] ? relMatch[4].trim() : 'relates to';
-
-          if (!/(?:\|\||o\{|\}\||\}o|\|\{|o\|)\s*--\s*(?:\|\||o\{|\}\||\}o|\|\{|\||o)/.test(relOp)) {
-            relOp = '||--o{';
-          }
-
-          if (!label.startsWith('"') || !label.endsWith('"')) {
-            label = `"${label.replace(/"/g, '')}"`;
-          }
-
-          sanitizedLines.push(`${leftEntity} ${relOp} ${rightEntity} : ${label}`);
-          continue;
-        } else {
-          // Skip invalid relationship line that can't form 2 entities
-          continue;
+        if (leftEntity.length <= 1 || rightEntity.length <= 1) {
+          continue; // Discard malformed single-letter entities from broken operators
         }
+
+        if (!REL_OP_REGEX.test(relOp)) {
+          relOp = '||--o{';
+        }
+
+        if (!label.startsWith('"') || !label.endsWith('"')) {
+          label = `"${label.replace(/"/g, '')}"`;
+        }
+
+        finalLines.push(`  ${leftEntity} ${relOp} ${rightEntity} : ${label}`);
+        continue;
       }
 
-      sanitizedLines.push(line);
+      // Any unrecognized line outside entity blocks is DISCARDED!
     }
 
-    cleaned = sanitizedLines.join('\n');
+    cleaned = finalLines.join('\n');
   }
 
   return cleaned;
