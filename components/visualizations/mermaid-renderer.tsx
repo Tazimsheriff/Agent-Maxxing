@@ -17,6 +17,14 @@ function sanitizeMermaidSyntax(raw: string): string {
     .replace(/```/g, '')
     .trim();
 
+  // If erDiagram appears later in the string (e.g. after warning/error headers), strip text before erDiagram
+  if (cleaned.includes('erDiagram')) {
+    const erIndex = cleaned.indexOf('erDiagram');
+    if (erIndex > 0) {
+      cleaned = cleaned.substring(erIndex);
+    }
+  }
+
   if (!cleaned.startsWith('erDiagram') && !cleaned.startsWith('flowchart') && !cleaned.startsWith('graph')) {
     cleaned = `erDiagram\n${cleaned}`;
   }
@@ -39,6 +47,16 @@ function sanitizeMermaidSyntax(raw: string): string {
         .filter(Boolean)
         .join('\n    ');
       return `{\n    ${sanitizedLines}\n  }`;
+    });
+
+    // Automatically wrap relationship labels after ":" in double quotes to prevent syntax errors
+    cleaned = cleaned.replace(/:\s*([^"\n\r]+)$/gm, (match, label) => {
+      const trimmed = label.trim();
+      if (!trimmed) return match;
+      if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+        return `: ${trimmed}`;
+      }
+      return `: "${trimmed}"`;
     });
   }
 

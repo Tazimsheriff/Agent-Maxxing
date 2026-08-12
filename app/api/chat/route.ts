@@ -351,24 +351,91 @@ ${JSON.stringify(schema, null, 2)}
             );
 
             const mermaidSyntax = `erDiagram
-  Artist ||--o{ Album : produces
-  Album ||--|{ Track : contains
-  Genre ||--o{ Track : categorizes
-  MediaType ||--o{ Track : defines
-  Track ||--o{ InvoiceLine : included_in
-  Invoice ||--|{ InvoiceLine : contains
-  Customer ||--o{ Invoice : places
-  Employee ||--o{ Customer : supports
-
-  Artist {
-    INTEGER ArtistId PK
-    NVARCHAR Name
-  }
   Album {
     INTEGER AlbumId PK
     NVARCHAR Title
     INTEGER ArtistId FK
   }
+
+  Artist {
+    INTEGER ArtistId PK
+    NVARCHAR Name
+  }
+
+  Customer {
+    INTEGER CustomerId PK
+    NVARCHAR FirstName
+    NVARCHAR LastName
+    NVARCHAR Company
+    NVARCHAR Address
+    NVARCHAR City
+    NVARCHAR State
+    NVARCHAR Country
+    NVARCHAR PostalCode
+    NVARCHAR Phone
+    NVARCHAR Fax
+    NVARCHAR Email
+    INTEGER SupportRepId FK
+  }
+
+  Employee {
+    INTEGER EmployeeId PK
+    NVARCHAR LastName
+    NVARCHAR FirstName
+    NVARCHAR Title
+    INTEGER ReportsTo FK
+    DATETIME BirthDate
+    DATETIME HireDate
+    NVARCHAR Address
+    NVARCHAR City
+    NVARCHAR State
+    NVARCHAR Country
+    NVARCHAR PostalCode
+    NVARCHAR Phone
+    NVARCHAR Fax
+    NVARCHAR Email
+  }
+
+  Genre {
+    INTEGER GenreId PK
+    NVARCHAR Name
+  }
+
+  Invoice {
+    INTEGER InvoiceId PK
+    INTEGER CustomerId FK
+    DATETIME InvoiceDate
+    NVARCHAR BillingAddress
+    NVARCHAR BillingCity
+    NVARCHAR BillingState
+    NVARCHAR BillingCountry
+    NVARCHAR BillingPostalCode
+    NUMERIC Total
+  }
+
+  InvoiceLine {
+    INTEGER InvoiceLineId PK
+    INTEGER InvoiceId FK
+    INTEGER TrackId FK
+    NUMERIC UnitPrice
+    INTEGER Quantity
+  }
+
+  MediaType {
+    INTEGER MediaTypeId PK
+    NVARCHAR Name
+  }
+
+  Playlist {
+    INTEGER PlaylistId PK
+    NVARCHAR Name
+  }
+
+  PlaylistTrack {
+    INTEGER PlaylistId PK
+    INTEGER TrackId PK
+  }
+
   Track {
     INTEGER TrackId PK
     NVARCHAR Name
@@ -380,30 +447,18 @@ ${JSON.stringify(schema, null, 2)}
     INTEGER Bytes
     NUMERIC UnitPrice
   }
-  Customer {
-    INTEGER CustomerId PK
-    NVARCHAR FirstName
-    NVARCHAR LastName
-    NVARCHAR Company
-    NVARCHAR City
-    NVARCHAR State
-    NVARCHAR Country
-    NVARCHAR Email
-  }
-  Invoice {
-    INTEGER InvoiceId PK
-    INTEGER CustomerId FK
-    DATETIME InvoiceDate
-    NVARCHAR BillingCountry
-    NUMERIC Total
-  }
-  InvoiceLine {
-    INTEGER InvoiceLineId PK
-    INTEGER InvoiceId FK
-    INTEGER TrackId FK
-    NUMERIC UnitPrice
-    INTEGER Quantity
-  }
+
+  Artist ||--o{ Album : "has"
+  Employee ||--o{ Customer : "supports"
+  Employee ||--o{ Employee : "reports to"
+  Customer ||--o{ Invoice : "places"
+  Invoice ||--|{ InvoiceLine : "contains"
+  Track ||--o{ InvoiceLine : "appears in"
+  Album ||--o{ Track : "contains"
+  MediaType ||--|{ Track : "has"
+  Genre ||--o{ Track : "has"
+  Playlist ||--o{ PlaylistTrack : "contains"
+  Track ||--o{ PlaylistTrack : "included in"
 `;
 
             writeToolCallAndResult('call_flowchart_1', 'generate_flowchart', {}, {
@@ -411,7 +466,7 @@ ${JSON.stringify(schema, null, 2)}
               diagramType: 'erDiagram',
               title: 'Chinook Database Schema ERD',
               mermaidSyntax,
-              explanation: 'Visual representation of primary keys, foreign keys, and 1:N relationships across Artist, Album, Track, Invoice, and Customer tables.',
+              explanation: 'Complete 11-table visual representation of primary keys, foreign keys, and relationships across all entities in the Chinook database.',
             });
             controller.close();
             return;

@@ -104,7 +104,7 @@ export const generateFlowchartTool = tool({
     mermaidSyntax: z
       .string()
       .describe(
-        'Valid Mermaid.js diagram markup syntax. For erDiagram: separate attributes inside entity blocks with newlines (NO commas), omit parenthesized type lengths (e.g. use NVARCHAR instead of NVARCHAR(160) and NUMERIC instead of NUMERIC(10,2)). Example: "erDiagram\\n  Artist {\\n    INTEGER ArtistId PK\\n    NVARCHAR Name\\n  }"'
+        'Valid Mermaid.js diagram markup syntax. For erDiagram: separate attributes inside entity blocks with newlines (NO commas), omit parenthesized type lengths (e.g. use NVARCHAR instead of NVARCHAR(160) and NUMERIC instead of NUMERIC(10,2)), and ALWAYS wrap relationship descriptions after colon in double quotes (e.g., Employee ||--o{ Employee : "reports to"). Example: "erDiagram\\n  Artist {\\n    INTEGER ArtistId PK\\n    NVARCHAR Name\\n  }"'
       ),
     explanation: z.string().optional().describe('Explanation of the relationships or steps rendered in the diagram'),
   }),
