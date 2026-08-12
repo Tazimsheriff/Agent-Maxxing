@@ -11,13 +11,17 @@ interface MermaidRendererProps {
 
 function sanitizeMermaidSyntax(raw: string): string {
   if (!raw) return '';
+
+  // 1. Normalize line breaks: replace CRLF (\r\n) and CR (\r) with standard LF (\n)
   let cleaned = raw
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
     .replace(/```mermaid/gi, '')
     .replace(/```erDiagram/gi, '')
     .replace(/```/g, '')
     .trim();
 
-  // If erDiagram appears later in the string (e.g. after warning/error headers), strip text before erDiagram
+  // 2. Strip any leading markdown text or error messages before erDiagram if erDiagram exists
   if (cleaned.includes('erDiagram')) {
     const erIndex = cleaned.indexOf('erDiagram');
     if (erIndex > 0) {
@@ -25,13 +29,14 @@ function sanitizeMermaidSyntax(raw: string): string {
     }
   }
 
+  // 3. Ensure diagram starts with a valid header
   if (!cleaned.startsWith('erDiagram') && !cleaned.startsWith('flowchart') && !cleaned.startsWith('graph')) {
     cleaned = `erDiagram\n${cleaned}`;
   }
 
-  // If erDiagram: sanitize data types with parenthesized specs (e.g., NVARCHAR(160) -> NVARCHAR) and comma separators
-  if (cleaned.includes('erDiagram')) {
-    // Strip parenthesized type specs like NVARCHAR(160) or NUMERIC(10,2)
+  // 4. erDiagram specific sanitization
+  if (cleaned.startsWith('erDiagram') || cleaned.includes('erDiagram')) {
+    // Strip parenthesized type specs like NVARCHAR(160) -> NVARCHAR or NUMERIC(10,2) -> NUMERIC
     cleaned = cleaned.replace(/NVARCHAR\s*\(\d+\)/gi, 'NVARCHAR');
     cleaned = cleaned.replace(/VARCHAR\s*\(\d+\)/gi, 'VARCHAR');
     cleaned = cleaned.replace(/NUMERIC\s*\(\d+,\s*\d+\)/gi, 'NUMERIC');
@@ -39,25 +44,69 @@ function sanitizeMermaidSyntax(raw: string): string {
     cleaned = cleaned.replace(/\(\d+,\s*\d+\)/g, '');
     cleaned = cleaned.replace(/\(\d+\)/g, '');
 
-    // Convert commas inside { ... } entity attribute blocks to newlines
+    // Convert comma-separated attributes inside { ... } entity attribute blocks to newlines
     cleaned = cleaned.replace(/\{([^}]+)\}/g, (match, body) => {
       const sanitizedLines = body
-        .split(/[\n,]/)
+        .split('\n')
         .map((line: string) => line.trim())
-        .filter(Boolean)
-        .join('\n    ');
-      return `{\n    ${sanitizedLines}\n  }`;
+        .filter(Boolean);
+
+      const splitLines: string[] = [];
+      for (const line of sanitizedLines) {
+        if (line.includes(',') && !line.includes('"') && !line.includes("'")) {
+          splitLines.push(...line.split(',').map((l: string) => l.trim()).filter(Boolean));
+        } else {
+          splitLines.push(line);
+        }
+      }
+
+      return `{\n    ${splitLines.join('\n    ')}\n  }`;
     });
 
-    // Automatically wrap relationship labels after ":" in double quotes to prevent syntax errors
-    cleaned = cleaned.replace(/:\s*([^"\n\r]+)$/gm, (match, label) => {
-      const trimmed = label.trim();
-      if (!trimmed) return match;
-      if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
-        return `: ${trimmed}`;
+    // Process line by line for relationship sanitization & line cleanup
+    const lines = cleaned.split('\n');
+    const sanitizedLines: string[] = [];
+
+    for (let line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        sanitizedLines.push('');
+        continue;
       }
-      return `: "${trimmed}"`;
-    });
+
+      // If it's a relationship line containing relationship operators (e.g. ||--o{, ||--|{, }|--||, etc.)
+      if (/(?:\|\||o\{|\}\||\}o|\|\{|o\|)\s*--\s*(?:\|\||o\{|\}\||\}o|\|\{|\||o)/.test(trimmed) || (trimmed.includes('--') && !trimmed.startsWith('%%'))) {
+        // Strip trailing incomplete operators like "PlaylistTrack ||--|"
+        if (/(?:\|\||o\{|\}\||\}o|\|\{)\s*--\s*\|?$/.test(trimmed)) {
+          continue; // Skip invalid incomplete relationship line
+        }
+
+        // If line has relationship operator but missing label colon (e.g. "Customer ||--|{ Employee")
+        if (!trimmed.includes(':')) {
+          sanitizedLines.push(`${trimmed} : "relates to"`);
+          continue;
+        }
+
+        // If line has colon, ensure label after colon is double-quoted
+        const colonIdx = trimmed.indexOf(':');
+        const entityPart = trimmed.substring(0, colonIdx).trim();
+        let labelPart = trimmed.substring(colonIdx + 1).trim();
+
+        if (labelPart) {
+          if (!labelPart.startsWith('"') || !labelPart.endsWith('"')) {
+            labelPart = `"${labelPart.replace(/"/g, '')}"`;
+          }
+          sanitizedLines.push(`${entityPart} : ${labelPart}`);
+        } else {
+          sanitizedLines.push(`${entityPart} : "relates to"`);
+        }
+        continue;
+      }
+
+      sanitizedLines.push(line);
+    }
+
+    cleaned = sanitizedLines.join('\n');
   }
 
   return cleaned;
