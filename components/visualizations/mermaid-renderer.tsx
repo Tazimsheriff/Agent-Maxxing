@@ -9,8 +9,16 @@ interface MermaidRendererProps {
   explanation?: string;
 }
 
+const KNOWN_TYPES = new Set([
+  'INTEGER', 'INT', 'BIGINT', 'SMALLINT', 'TINYINT',
+  'NVARCHAR', 'VARCHAR', 'TEXT', 'CHAR', 'STRING',
+  'NUMERIC', 'DECIMAL', 'FLOAT', 'DOUBLE', 'REAL', 'NUMBER',
+  'DATETIME', 'DATE', 'TIMESTAMP', 'TIME',
+  'BOOLEAN', 'BOOL', 'BLOB', 'UUID'
+]);
+
 function sanitizeMermaidSyntax(raw: string): string {
-  if (!raw) return '';
+  if (!raw) return 'erDiagram\n';
 
   // 1. Normalize line breaks: replace CRLF (\r\n) and CR (\r) with standard LF (\n)
   let cleaned = raw
@@ -21,22 +29,28 @@ function sanitizeMermaidSyntax(raw: string): string {
     .replace(/```/g, '')
     .trim();
 
-  // 2. Strip any leading markdown text or error messages before erDiagram if erDiagram exists
+  // 2. Extract erDiagram section if surrounded by prose or backticks
   if (cleaned.includes('erDiagram')) {
-    const erIndex = cleaned.indexOf('erDiagram');
-    if (erIndex > 0) {
-      cleaned = cleaned.substring(erIndex);
-    }
-  }
-
-  // 3. Ensure diagram starts with a valid header
-  if (!cleaned.startsWith('erDiagram') && !cleaned.startsWith('flowchart') && !cleaned.startsWith('graph')) {
+    const erIdx = cleaned.indexOf('erDiagram');
+    cleaned = cleaned.substring(erIdx);
+  } else if (!cleaned.startsWith('erDiagram') && !cleaned.startsWith('flowchart') && !cleaned.startsWith('graph')) {
     cleaned = `erDiagram\n${cleaned}`;
   }
 
-  // 4. erDiagram specific sanitization
+  // Stop at prose section headers if LLM included prose after diagram
+  const stopIdx = cleaned.search(/\n#{1,3}\s/);
+  if (stopIdx > 0) {
+    cleaned = cleaned.substring(0, stopIdx);
+  }
+
   if (cleaned.startsWith('erDiagram') || cleaned.includes('erDiagram')) {
-    // Strip parenthesized type specs like NVARCHAR(160) -> NVARCHAR or NUMERIC(10,2) -> NUMERIC
+    // Ensure erDiagram header is followed by newline
+    cleaned = cleaned.replace(/^erDiagram\s*/, 'erDiagram\n');
+
+    // Fix `{ INTEGER` on same line as entity opening `{` (e.g. `Album { INTEGER`)
+    cleaned = cleaned.replace(/([A-Za-z0-9_]+)\s*\{\s*([A-Za-z0-9_]+)/g, '$1 {\n    $2');
+
+    // Strip type length parenthesized specs like NVARCHAR(160) -> NVARCHAR or NUMERIC(10,2) -> NUMERIC
     cleaned = cleaned.replace(/NVARCHAR\s*\(\d+\)/gi, 'NVARCHAR');
     cleaned = cleaned.replace(/VARCHAR\s*\(\d+\)/gi, 'VARCHAR');
     cleaned = cleaned.replace(/NUMERIC\s*\(\d+,\s*\d+\)/gi, 'NUMERIC');
@@ -44,28 +58,42 @@ function sanitizeMermaidSyntax(raw: string): string {
     cleaned = cleaned.replace(/\(\d+,\s*\d+\)/g, '');
     cleaned = cleaned.replace(/\(\d+\)/g, '');
 
-    // Convert comma-separated attributes inside { ... } entity attribute blocks to newlines
+    // Format & fix attributes inside { ... } entity blocks
     cleaned = cleaned.replace(/\{([^}]+)\}/g, (match, body) => {
-      const sanitizedLines = body
-        .split('\n')
-        .map((line: string) => line.trim())
-        .filter(Boolean);
+      const rawLines = body.split('\n').map((l: string) => l.trim()).filter(Boolean);
+      const sanitizedAttrLines: string[] = [];
 
-      const splitLines: string[] = [];
-      for (const line of sanitizedLines) {
-        if (line.includes(',') && !line.includes('"') && !line.includes("'")) {
-          splitLines.push(...line.split(',').map((l: string) => l.trim()).filter(Boolean));
-        } else {
-          splitLines.push(line);
+      for (const line of rawLines) {
+        const parts = (line.includes(',') && !line.includes('"') && !line.includes("'"))
+          ? line.split(',').map((p: string) => p.trim()).filter(Boolean)
+          : [line];
+
+        for (let attr of parts) {
+          const tokens = attr.split(/\s+/).filter(Boolean);
+          if (tokens.length === 0) continue;
+
+          // Swap token[0] and token[1] if token[1] is a known data type and token[0] is not (e.g., "Address NVARCHAR" -> "NVARCHAR Address")
+          if (tokens.length >= 2) {
+            const firstUpper = tokens[0].toUpperCase();
+            const secondUpper = tokens[1].toUpperCase();
+
+            if (!KNOWN_TYPES.has(firstUpper) && KNOWN_TYPES.has(secondUpper)) {
+              const attrName = tokens[0];
+              tokens[0] = secondUpper;
+              tokens[1] = attrName;
+            }
+          }
+          sanitizedAttrLines.push(tokens.join(' '));
         }
       }
 
-      return `{\n    ${splitLines.join('\n    ')}\n  }`;
+      return `{\n    ${sanitizedAttrLines.join('\n    ')}\n  }`;
     });
 
-    // Process line by line for relationship sanitization & line cleanup
+    // Process lines outside entity blocks
     const lines = cleaned.split('\n');
     const sanitizedLines: string[] = [];
+    let insideBlock = false;
 
     for (let line of lines) {
       const trimmed = line.trim();
@@ -74,33 +102,52 @@ function sanitizeMermaidSyntax(raw: string): string {
         continue;
       }
 
-      // If it's a relationship line containing relationship operators (e.g. ||--o{, ||--|{, }|--||, etc.)
-      if (/(?:\|\||o\{|\}\||\}o|\|\{|o\|)\s*--\s*(?:\|\||o\{|\}\||\}o|\|\{|\||o)/.test(trimmed) || (trimmed.includes('--') && !trimmed.startsWith('%%'))) {
-        // Strip trailing incomplete operators like "PlaylistTrack ||--|"
-        if (/(?:\|\||o\{|\}\||\}o|\|\{)\s*--\s*\|?$/.test(trimmed)) {
-          continue; // Skip invalid incomplete relationship line
-        }
+      if (trimmed.includes('{') && !trimmed.includes('--')) {
+        insideBlock = true;
+        sanitizedLines.push(line);
+        continue;
+      }
 
-        // If line has relationship operator but missing label colon (e.g. "Customer ||--|{ Employee")
-        if (!trimmed.includes(':')) {
-          sanitizedLines.push(`${trimmed} : "relates to"`);
+      if (trimmed.includes('}') && !trimmed.includes('--')) {
+        insideBlock = false;
+        sanitizedLines.push(line);
+        continue;
+      }
+
+      if (insideBlock) {
+        sanitizedLines.push(line);
+        continue;
+      }
+
+      // If line contains relationship syntax or dashes `--`
+      if (trimmed.includes('--') && !trimmed.startsWith('%%')) {
+        let fixedLine = trimmed
+          .replace(/\|\|--o$/g, '||--o{')
+          .replace(/\|\|--\|$/g, '||--|{')
+          .replace(/\|\|--$/g, '||--||');
+
+        const relMatch = fixedLine.match(/^([A-Za-z0-9_]+)\s*(\S+--\S+)\s*([A-Za-z0-9_]+)(?:\s*:\s*(.*))?$/);
+
+        if (relMatch) {
+          const leftEntity = relMatch[1];
+          let relOp = relMatch[2];
+          const rightEntity = relMatch[3];
+          let label = relMatch[4] ? relMatch[4].trim() : 'relates to';
+
+          if (!/(?:\|\||o\{|\}\||\}o|\|\{|o\|)\s*--\s*(?:\|\||o\{|\}\||\}o|\|\{|\||o)/.test(relOp)) {
+            relOp = '||--o{';
+          }
+
+          if (!label.startsWith('"') || !label.endsWith('"')) {
+            label = `"${label.replace(/"/g, '')}"`;
+          }
+
+          sanitizedLines.push(`${leftEntity} ${relOp} ${rightEntity} : ${label}`);
+          continue;
+        } else {
+          // Skip invalid relationship line that can't form 2 entities
           continue;
         }
-
-        // If line has colon, ensure label after colon is double-quoted
-        const colonIdx = trimmed.indexOf(':');
-        const entityPart = trimmed.substring(0, colonIdx).trim();
-        let labelPart = trimmed.substring(colonIdx + 1).trim();
-
-        if (labelPart) {
-          if (!labelPart.startsWith('"') || !labelPart.endsWith('"')) {
-            labelPart = `"${labelPart.replace(/"/g, '')}"`;
-          }
-          sanitizedLines.push(`${entityPart} : ${labelPart}`);
-        } else {
-          sanitizedLines.push(`${entityPart} : "relates to"`);
-        }
-        continue;
       }
 
       sanitizedLines.push(line);
